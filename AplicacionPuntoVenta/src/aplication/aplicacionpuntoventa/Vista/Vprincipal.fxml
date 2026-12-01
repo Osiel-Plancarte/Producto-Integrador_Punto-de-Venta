@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Pane?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.image.Image?>
+<?import javafx.scene.image.ImageView?>
+
+<BorderPane prefHeight="720.0" prefWidth="1200.0" style="-fx-background-color: #EFE8DD;" stylesheets="@estilos.css" xmlns="http://javafx.com/javafx/26" xmlns:fx="http://javafx.com/fxml/1" fx:controller="aplication.aplicacionpuntoventa.Controlador.Cvista.Cvprincipal">
+
+    <!-- ========================= -->
+    <!-- BARRA SUPERIOR            -->
+    <!-- ========================= -->
+    <top>
+        <HBox alignment="CENTER_LEFT" prefHeight="70.0" spacing="15" style="-fx-background-color: #EFE8DD;">
+
+            <padding>
+                <Insets bottom="10" left="25" right="25" top="10" />
+            </padding>
+
+            <ImageView fitHeight="40.0" fitWidth="40.0" pickOnBounds="true" preserveRatio="true">
+    <image>
+        <Image url="@/aplication/aplicacionpuntoventa/Resource/logo.jpeg" />
+    </image>
+</ImageView>
+
+            <VBox>
+                <Label style="-fx-text-fill: #3D2622; -fx-font-size: 20px; -fx-font-weight: bold;" text="LA ROSITA" />
+                <Label style="-fx-text-fill: #6E5A53; -fx-font-size: 12px;" text="Nombre" />
+            </VBox>
+
+            <Region style="-fx-background-color: transparent;" HBox.hgrow="ALWAYS" />
+
+            <VBox alignment="CENTER_RIGHT">
+                <HBox alignment="CENTER_RIGHT" spacing="8">
+                    <Label style="-fx-font-size: 14px;" text="📅" />
+                    <Label fx:id="lblFecha" style="-fx-text-fill: #3D2622; -fx-font-size: 12px; -fx-font-weight: bold;" text="--/--/----" />
+                    <Label style="-fx-text-fill: #6E5A53; -fx-font-size: 12px;" text="|" />
+                    <Label style="-fx-font-size: 14px;" text="⏰" />
+                    <Label fx:id="lblHora" style="-fx-text-fill: #3D2622; -fx-font-size: 12px; -fx-font-weight: bold;" text="--:--:--" />
+                </HBox>
+
+                <Label fx:id="lblUsuario" style="-fx-text-fill: #6E5A53; -fx-font-size: 11px;" text="Usuario: Administrador" />
+            </VBox>
+
+        </HBox>
+    </top>
+
+    <!-- ========================= -->
+    <!-- MENÚ LATERAL              -->
+    <!-- ========================= -->
+    <left>
+
+        <VBox prefWidth="245" spacing="10" style="-fx-background-color: #EFE8DD;">
+
+            <padding>
+                <Insets bottom="20" left="12" right="12" top="20" />
+            </padding>
+
+            <Label style="-fx-text-fill: #8C5A2B; -fx-font-size: 12px; -fx-font-weight: bold; -fx-padding: 0 0 10 10;" text="MENÚ PRINCIPAL" />
+
+            <!-- Botones con color base transparente, bordes redondeados suaves y sin borde azul de JavaFX -->
+            <Button fx:id="btnCategorias" maxWidth="Infinity" prefHeight="45" style="-fx-background-color: transparent; -fx-text-fill: #3D2622; -fx-border-color: rgba(61, 38, 34, 0.3); -fx-border-radius: 12; -fx-background-radius: 12; -fx-focus-color: transparent; -fx-faint-focus-color: transparent;" styleClass="boton-menu" text="▣  Categorías" />
+
+            <Button fx:id="btnInventario" maxWidth="Infinity" prefHeight="45" style="-fx-background-color: transparent; -fx-text-fill: #3D2622; -fx-border-color: rgba(61, 38, 34, 0.3); -fx-border-radius: 12; -fx-background-radius: 12; -fx-focus-color: transparent; -fx-faint-focus-color: transparent;" styleClass="boton-menu" text="▤  Inventario" />
+
+            <Button fx:id="btnPuntoVenta" maxWidth="Infinity" prefHeight="45" style="-fx-background-color: transparent; -fx-text-fill: #3D2622; -fx-border-color: rgba(61, 38, 34, 0.3); -fx-border-radius: 12; -fx-background-radius: 12; -fx-focus-color: transparent; -fx-faint-focus-color: transparent;" styleClass="boton-menu" text="🛒  Ventas" />
+
+            <Button fx:id="btnReportes" maxWidth="Infinity" prefHeight="45" style="-fx-background-color: transparent; -fx-text-fill: #3D2622; -fx-border-color: rgba(61, 38, 34, 0.3); -fx-border-radius: 12; -fx-background-radius: 12; -fx-focus-color: transparent; -fx-faint-focus-color: transparent;" styleClass="boton-menu" text="▥  Ventas y Reportes" />
+
+            <Region VBox.vgrow="ALWAYS" />
+
+            <!-- Botón Cerrar Sesión en tono beige más oscuro y definido -->
+            <Button fx:id="btnSalir" maxWidth="Infinity" prefHeight="45" style="-fx-background-color: #D6C7B2; -fx-text-fill: #3D2622; -fx-border-color: #BCA88E; -fx-border-radius: 12; -fx-background-radius: 12; -fx-font-weight: bold; -fx-focus-color: transparent; -fx-faint-focus-color: transparent;" styleClass="boton-salir" text="⏻  Cerrar Sesion" />
+
+        </VBox>
+
+    </left>
+
+    <!-- ========================= -->
+    <!-- ÁREA DE TRABAJO           -->
+    <!-- ========================= -->
+    <center>
+
+        <StackPane fx:id="panelContenido" style="-fx-background-color: #F6F1EA;">
+         <BorderPane id="PanelPadre" fx:id="PanelPadre">
+            <center>
+               <Pane id="panelHijo" fx:id="panelHijo" prefHeight="503.0" prefWidth="836.0" />
+            </center>
+         </BorderPane>
+
+        </StackPane>
+
+    </center>
+
+    <!-- ========================= -->
+    <!-- BARRA DE ESTADO           -->
+    <!-- ========================= -->
+    <bottom>
+
+        <HBox alignment="CENTER_LEFT" prefHeight="35" spacing="15" style="-fx-background-color: #E6DFD3;">
+
+            <padding>
+                <Insets left="20" right="20" />
+            </padding>
+
+            <Label style="-fx-text-fill: #27864A; -fx-font-size: 11px;" text="● Sistema activo" />
+
+            <Region HBox.hgrow="ALWAYS" />
+
+            <Label style="-fx-text-fill: #5C4D45; -fx-font-size: 11px;" text="Sistema POS" />
+
+        </HBox>
+
+    </bottom>
+    
+</BorderPane>

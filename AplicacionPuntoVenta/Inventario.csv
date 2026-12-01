@@ -1,0 +1,11 @@
+ID;CÓDIGO;PRODUCTO;STOCK;CATEGORÍA;COSTO;COSTO_COMPRA;ESTADO
+1;CHI-ANCH;Chile Ancho;14;Chiles Secos;150.00;180.00;Disponible
+2;CHI-GUA;Chile Guajillo;45;Chiles Secos;130.00;160.00;Disponible
+3;CHI-PAS;Chile Pasilla;8;Chiles Secos;170.00;190.00;Bajo Stock
+4;HAR-TRIG;Harina;20;Materias Primas;15.00;20.00;Disponible
+5;MIG;Miguelito;60;Materias Primas;20.00;25.00;Bajo Stock
+6;VASO;Vasos unicel;6;Deshechables;35.00;40.00;Agotado
+7;AZU-STN;Azucar;5;Materias Primas;22.00;25.00;Disponible
+8;CAC-CST;Cacahuate;32;Materias Primas;45.00;50.00;Bajo Stock
+9;PIM-GDA;Pimienta;3;Materias Primas;8.00;10.00;Disponible
+10;CAN-MOL;Canela Molida;12;Materias Primas;50.00;56.00;Disponible
