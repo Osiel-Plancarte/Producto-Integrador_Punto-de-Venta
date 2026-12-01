@@ -20,6 +20,7 @@ public class ControladorPuntoVenta {
                     this.vista.getCategorias().setOnAction(e ->MostrarCategorias());
                     this.vista.getInventario().setOnAction(e ->MostrarInventario());
                      this.vista.getRventas().setOnAction(e ->MostrarRventas());
+                     this.vista.getAnalisisIA().setOnAction(e -> MostrarAnalisisIA());	
                     this.vista.getPVenta().setOnAction(e ->MostrarPventa());
                     this.vista.getSalir().setOnAction(e ->salir());
                 }
@@ -78,6 +79,15 @@ public class ControladorPuntoVenta {
     	        }
     	        vista.getPanelhijo().setCenter(vistaCaja);
     	    } catch (Exception e) {
+    	        e.printStackTrace();
+    	    }
+    	}
+     
+     private void MostrarAnalisisIA() {
+    	    try {
+    	        Parent vistaIA = FXMLLoader.load(getClass().getResource("/aplication/aplicacionpuntoventa/Vista/VsubmenuAnalisisIA.fxml"));
+    	        vista.getPanelhijo().setCenter(vistaIA);
+    	    } catch (IOException e) {
     	        e.printStackTrace();
     	    }
     	}

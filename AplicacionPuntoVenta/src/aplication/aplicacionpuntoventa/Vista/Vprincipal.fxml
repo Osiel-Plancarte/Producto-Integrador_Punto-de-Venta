@@ -74,6 +74,8 @@
 
             <Button fx:id="btnReportes" maxWidth="Infinity" prefHeight="45" style="-fx-background-color: transparent; -fx-text-fill: #3D2622; -fx-border-color: rgba(61, 38, 34, 0.3); -fx-border-radius: 12; -fx-background-radius: 12; -fx-focus-color: transparent; -fx-faint-focus-color: transparent;" styleClass="boton-menu" text="▥  Ventas y Reportes" />
 
+            <Button fx:id="btnAnalisisIA" maxWidth="Infinity" prefHeight="45" style="-fx-background-color: transparent; -fx-text-fill: #3D2622; -fx-border-color: rgba(61, 38, 34, 0.3); -fx-border-radius: 12; -fx-background-radius: 12; -fx-focus-color: transparent; -fx-faint-focus-color: transparent;" styleClass="boton-menu" text="✨  Análisis con IA" />
+            
             <Region VBox.vgrow="ALWAYS" />
 
             <!-- Botón Cerrar Sesión en tono beige más oscuro y definido -->

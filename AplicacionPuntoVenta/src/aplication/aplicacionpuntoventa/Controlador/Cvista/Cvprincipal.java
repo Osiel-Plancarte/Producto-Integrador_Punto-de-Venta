@@ -27,7 +27,9 @@ public class Cvprincipal {
     private Button btnReportes;
     @FXML
     private BorderPane PanelPadre;
-    
+    @FXML
+    private Button btnAnalisisIA;
+   
     @FXML
     private Label lblFecha;
     @FXML
@@ -40,8 +42,7 @@ public class Cvprincipal {
         // Inicializar reloj y fecha en tiempo real
         iniciarReloj();
 
-        // Agrupar botones para manejar el estado activo/sombreado
-        botonesMenu = Arrays.asList(btnCategorias, btnInventario, btnPuntoVenta, btnReportes);
+        botonesMenu = Arrays.asList(btnCategorias, btnInventario, btnPuntoVenta, btnReportes, btnAnalisisIA);
 
         for (Button btn : botonesMenu) {
             btn.setOnAction(e -> marcarBotonActivo(btn));
@@ -88,5 +89,9 @@ public class Cvprincipal {
     }
     public BorderPane getPanelhijo() {
         return PanelPadre;
+    }
+    
+    public Button getAnalisisIA() {
+        return btnAnalisisIA;
     }
 }
