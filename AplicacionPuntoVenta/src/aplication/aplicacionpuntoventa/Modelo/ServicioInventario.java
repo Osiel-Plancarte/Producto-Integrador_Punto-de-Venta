@@ -144,23 +144,168 @@ public class ServicioInventario {
         RepositorioInventario.establecerDatos(cargados);
     }
 
-    public void generarReporteInventario(List<MInventario> items) throws JRException {
-        if (items == null || items.isEmpty()) {
+    public void generarReporteInventario(String categoriaFiltro, String rutaPdfDestino) throws Exception {
+        InputStream jasperStream = getClass().getResourceAsStream("/aplication/aplicacionpuntoventa/Resource/reporte.jasper");
+        JasperReport jasperReport;
+
+        if (jasperStream != null) {
+            jasperReport = (JasperReport) net.sf.jasperreports.engine.util.JRLoader.loadObject(jasperStream);
+        } else {
+            InputStream jrxmlStream = getClass().getResourceAsStream("/aplication/aplicacionpuntoventa/Resource/reporte.jrxml");
+            if (jrxmlStream == null) {
+                throw new IllegalStateException("No se encontró reporte.jrxml ni reporte.jasper");
+            }
+            jasperReport = JasperCompileManager.compileReport(jrxmlStream);
+        }
+
+        InputStream logoStream = getClass().getResourceAsStream("/aplication/aplicacionpuntoventa/Resource/logo.jpeg");
+
+        Map<String, Object> parametros = new HashMap<>();
+        parametros.put("P_CATEGORIA", (categoriaFiltro == null || categoriaFiltro.isBlank()) ? "TODAS" : categoriaFiltro);
+        parametros.put("P_LOGO", logoStream);
+
+        try (Connection conn = DriverManager.getConnection(obtenerUrlJdbc())) {
+            JasperPrint jasperPrint = JasperFillManager.fillReport(jasperReport, parametros, conn);
+
+            // Si ya eligió ruta antes, exporta el PDF de inmediato
+            if (rutaPdfDestino != null && !rutaPdfDestino.isBlank()) {
+                net.sf.jasperreports.engine.JasperExportManager.exportReportToPdfFile(jasperPrint, rutaPdfDestino);
+            }
+
+            // Abre la vista previa 100% en JavaFX
+            mostrarVistaPreviaFX(jasperPrint, "Vista Previa - Inventario (" + parametros.get("P_CATEGORIA") + ")");
+        }
+    }
+
+    private void mostrarVistaPreviaFX(JasperPrint jasperPrint, String tituloVentana) {
+        int totalPaginas = jasperPrint.getPages().size();
+        if (totalPaginas == 0) {
+            javafx.scene.control.Alert vacio = new javafx.scene.control.Alert(javafx.scene.control.Alert.AlertType.INFORMATION);
+            vacio.setTitle("Sin resultados");
+            vacio.setHeaderText(null);
+            vacio.setContentText("No hay registros que coincidan con el filtro seleccionado.");
+            vacio.showAndWait();
             return;
         }
 
-        InputStream inputStream = getClass().getResourceAsStream("/aplication/aplicacionpuntoventa/Resource/reporte.jrxml");
-        if (inputStream == null) {
-            throw new JRException("No se encontro el archivo /aplication/aplicacionpuntoventa/Resource/reporte.jrxml");
-        }
+        javafx.stage.Stage stagePreview = new javafx.stage.Stage();
+        stagePreview.setTitle(tituloVentana);
 
-        JasperReport jasperReport = JasperCompileManager.compileReport(inputStream);
-        JRBeanCollectionDataSource dataSource = new JRBeanCollectionDataSource(new ArrayList<>(items));
-        Map<String, Object> parametros = new HashMap<>();
+        final int[] paginaActual = {0};
+        final float[] zoom = {1.5f};
 
-        JasperPrint jasperPrint = JasperFillManager.fillReport(jasperReport, parametros, dataSource);
-        JasperViewer viewer = new JasperViewer(jasperPrint, false);
-        viewer.setTitle("Reporte General de Inventario");
-        viewer.setVisible(true);
+        javafx.scene.image.ImageView imageView = new javafx.scene.image.ImageView();
+        imageView.setPreserveRatio(true);
+
+        javafx.scene.control.Label lblPagina = new javafx.scene.control.Label();
+        lblPagina.setStyle("-fx-font-weight: bold; -fx-text-fill: #3D2622; -fx-font-size: 13px;");
+
+        javafx.scene.control.Button btnAnterior = new javafx.scene.control.Button("◀ Anterior");
+        javafx.scene.control.Button btnSiguiente = new javafx.scene.control.Button("Siguiente ▶");
+        javafx.scene.control.Button btnZoomMenos = new javafx.scene.control.Button("🔍 -");
+        javafx.scene.control.Button btnZoomMas = new javafx.scene.control.Button("🔍 +");
+        javafx.scene.control.Button btnGuardarPdf = new javafx.scene.control.Button("💾 Exportar PDF");
+
+        String estiloSecundario = "-fx-background-color: #8C7A6B; -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 6; -fx-padding: 6 12; -fx-cursor: hand;";
+        String estiloPrimario = "-fx-background-color: #5C4033; -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 6; -fx-padding: 6 14; -fx-cursor: hand;";
+
+        btnAnterior.setStyle(estiloSecundario);
+        btnSiguiente.setStyle(estiloSecundario);
+        btnZoomMenos.setStyle(estiloSecundario);
+        btnZoomMas.setStyle(estiloSecundario);
+        btnGuardarPdf.setStyle(estiloPrimario);
+
+        Runnable renderizarPagina = () -> {
+            try {
+                java.awt.Image awtImage = net.sf.jasperreports.engine.JasperPrintManager.printPageToImage(
+                        jasperPrint, paginaActual[0], zoom[0]
+                );
+                java.awt.image.BufferedImage bufferedImage = (java.awt.image.BufferedImage) awtImage;
+                javafx.scene.image.WritableImage fxImage = javafx.embed.swing.SwingFXUtils.toFXImage(bufferedImage, null);
+
+                imageView.setImage(fxImage);
+                lblPagina.setText("Página " + (paginaActual[0] + 1) + " de " + totalPaginas);
+                btnAnterior.setDisable(paginaActual[0] == 0);
+                btnSiguiente.setDisable(paginaActual[0] >= totalPaginas - 1);
+            } catch (Exception ex) {
+                ex.printStackTrace();
+            }
+        };
+
+        btnAnterior.setOnAction(e -> {
+            if (paginaActual[0] > 0) {
+                paginaActual[0]--;
+                renderizarPagina.run();
+            }
+        });
+
+        btnSiguiente.setOnAction(e -> {
+            if (paginaActual[0] < totalPaginas - 1) {
+                paginaActual[0]++;
+                renderizarPagina.run();
+            }
+        });
+
+        btnZoomMenos.setOnAction(e -> {
+            if (zoom[0] > 0.75f) {
+                zoom[0] -= 0.25f;
+                renderizarPagina.run();
+            }
+        });
+
+        btnZoomMas.setOnAction(e -> {
+            if (zoom[0] < 3.0f) {
+                zoom[0] += 0.25f;
+                renderizarPagina.run();
+            }
+        });
+
+        btnGuardarPdf.setOnAction(e -> {
+            javafx.stage.FileChooser fc = new javafx.stage.FileChooser();
+            fc.setTitle("Guardar Reporte en PDF");
+            fc.setInitialFileName("Reporte_Inventario.pdf");
+            fc.getExtensionFilters().add(new javafx.stage.FileChooser.ExtensionFilter("Archivo PDF (*.pdf)", "*.pdf"));
+            java.io.File destino = fc.showSaveDialog(stagePreview);
+            if (destino != null) {
+                try {
+                    net.sf.jasperreports.engine.JasperExportManager.exportReportToPdfFile(jasperPrint, destino.getAbsolutePath());
+                    javafx.scene.control.Alert ok = new javafx.scene.control.Alert(javafx.scene.control.Alert.AlertType.INFORMATION);
+                    ok.setTitle("PDF Exportado");
+                    ok.setHeaderText(null);
+                    ok.setContentText("PDF guardado correctamente en:\n" + destino.getAbsolutePath());
+                    ok.showAndWait();
+                } catch (Exception ex) {
+                    ex.printStackTrace();
+                }
+            }
+        });
+
+        javafx.scene.layout.Region espaciador = new javafx.scene.layout.Region();
+        javafx.scene.layout.HBox.setHgrow(espaciador, javafx.scene.layout.Priority.ALWAYS);
+
+        javafx.scene.layout.HBox barraSuperior = new javafx.scene.layout.HBox(10,
+                btnAnterior, lblPagina, btnSiguiente,
+                btnZoomMenos, btnZoomMas,
+                espaciador, btnGuardarPdf
+        );
+        barraSuperior.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+        barraSuperior.setStyle("-fx-background-color: #EFE8DD; -fx-padding: 10 15; -fx-border-color: #D1C7B7; -fx-border-width: 0 0 1 0;");
+
+        javafx.scene.layout.StackPane contenedorHoja = new javafx.scene.layout.StackPane(imageView);
+        contenedorHoja.setStyle("-fx-background-color: #D6CFC4; -fx-padding: 20;");
+
+        javafx.scene.control.ScrollPane scrollPane = new javafx.scene.control.ScrollPane(contenedorHoja);
+        scrollPane.setFitToWidth(true);
+        scrollPane.setStyle("-fx-background-color: #D6CFC4;");
+
+        javafx.scene.layout.BorderPane root = new javafx.scene.layout.BorderPane();
+        root.setTop(barraSuperior);
+        root.setCenter(scrollPane);
+
+        renderizarPagina.run();
+
+        javafx.scene.Scene scene = new javafx.scene.Scene(root, 880, 720);
+        stagePreview.setScene(scene);
+        stagePreview.show();
     }
 }

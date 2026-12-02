@@ -1,15 +1,42 @@
 package aplication.aplicacionpuntoventa.Modelo;
 
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
-
-
-/**
- *
- * @author krist
- */
 public class Mcategoria {
-    
+    private int idCategoria;
+    private String nombre;
+    private int totalProductos;
+
+    public Mcategoria(int idCategoria, String nombre, int totalProductos) {
+        this.idCategoria = idCategoria;
+        this.nombre = nombre;
+        this.totalProductos = totalProductos;
+    }
+
+    public int getIdCategoria() {
+        return idCategoria;
+    }
+
+    public void setIdCategoria(int idCategoria) {
+        this.idCategoria = idCategoria;
+    }
+
+    public String getNombre() {
+        return nombre;
+    }
+
+    public void setNombre(String nombre) {
+        this.nombre = nombre;
+    }
+
+    public int getTotalProductos() {
+        return totalProductos;
+    }
+
+    public void setTotalProductos(int totalProductos) {
+        this.totalProductos = totalProductos;
+    }
+
+    @Override
+    public String toString() {
+        return nombre;
+    }
 }

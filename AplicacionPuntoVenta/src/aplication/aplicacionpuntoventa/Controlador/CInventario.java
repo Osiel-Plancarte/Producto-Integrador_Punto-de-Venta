@@ -142,102 +142,55 @@ public class CInventario implements Initializable {
 
     @FXML
     private void imprimir() {
-        ObservableList<MInventario> itemsTabla = tablaInventario.getItems();
-        if (itemsTabla == null || itemsTabla.isEmpty()) {
-            Alert alerta = new Alert(Alert.AlertType.WARNING);
-            alerta.setTitle("Inventario vacío");
-            alerta.setHeaderText(null);
-            alerta.setContentText("No hay productos en la tabla para generar el PDF.");
-            alerta.showAndWait();
-            return;
-        }
+        try {
+            // Obtener categorías únicas del inventario actual
+            java.util.List<String> opciones = new java.util.ArrayList<>();
+            opciones.add("TODAS (Inventario General)");
+            servicioInventario.getListaProductos().stream()
+                    .map(MInventario::getCategoria)
+                    .filter(c -> c != null && !c.isBlank())
+                    .distinct()
+                    .sorted()
+                    .forEach(opciones::add);
 
-        PrinterJob job = PrinterJob.createPrinterJob();
-        if (job != null && job.showPrintDialog(tablaInventario.getScene().getWindow())) {
-            PageLayout layout = job.getJobSettings().getPageLayout();
-            double anchoUtil = layout.getPrintableWidth();
-            double altoUtil = layout.getPrintableHeight();
+            javafx.scene.control.ChoiceDialog<String> dialogo = new javafx.scene.control.ChoiceDialog<>(opciones.get(0), opciones);
+            dialogo.setTitle("Filtro de Consulta - JasperReports");
+            dialogo.setHeaderText("Seleccione el tipo de reporte de inventario");
+            dialogo.setContentText("Reporte:");
 
-            DecimalFormat df = new DecimalFormat("$#,##0.00");
-            String fechaEmision = LocalDateTime.now().format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss"));
+            java.util.Optional<String> seleccion = dialogo.showAndWait();
+            if (seleccion.isEmpty()) return;
 
-            TextFlow paginaActual = crearPaginaBase(anchoUtil);
+            String categoriaParam = seleccion.get().startsWith("TODAS") ? "TODAS" : seleccion.get();
 
-            Text titulo = new Text("LA ROSITA - REPORTE GENERAL DE INVENTARIO\n");
-            titulo.setFont(Font.font("Consolas", FontWeight.BOLD, 13));
+            javafx.stage.FileChooser fileChooser = new javafx.stage.FileChooser();
+            fileChooser.setTitle("Guardar Reporte de Inventario en PDF");
+            fileChooser.setInitialFileName("Reporte_Inventario_" + categoriaParam.replaceAll("\\s+", "_") + ".pdf");
+            fileChooser.getExtensionFilters().add(new javafx.stage.FileChooser.ExtensionFilter("Archivo PDF (*.pdf)", "*.pdf"));
 
-            Text subtitulo = new Text(
-                "Fecha de emisión: " + fechaEmision + "   |   Total de productos listados: " + itemsTabla.size() + "\n" +
-                "========================================================================================\n" +
-                String.format("%-4s %-32s %6s  %-14s %-10s %12s\n", "ID", "PRODUCTO", "EXIST.", "CATEGORÍA", "PRES.", "COSTO (U)") +
-                "----------------------------------------------------------------------------------------\n"
-            );
-            subtitulo.setFont(Font.font("Consolas", FontWeight.BOLD, 8.5));
+            java.io.File archivoPdf = fileChooser.showSaveDialog(tablaInventario.getScene().getWindow());
+            String rutaPdf = (archivoPdf != null) ? archivoPdf.getAbsolutePath() : null;
 
-            paginaActual.getChildren().addAll(titulo, subtitulo);
+            servicioInventario.generarReporteInventario(categoriaParam, rutaPdf);
 
-            int totalUnidades = 0;
-            double valorTotalInventario = 0.0;
-
-            for (MInventario item : itemsTabla) {
-                int existencias = item.getStockActual();
-                double costo = item.getCosto();
-                totalUnidades += existencias;
-                valorTotalInventario += (existencias * costo);
-
-                String prod = item.getProducto() != null ? item.getProducto() : "";
-                if (prod.length() > 31) prod = prod.substring(0, 28) + "...";
-
-                String cat = item.getCategoria() != null ? item.getCategoria() : "";
-                if (cat.length() > 13) cat = cat.substring(0, 13);
-
-                String pres = item.getPresentacion() != null ? item.getPresentacion() : "";
-                if (pres.length() > 9) pres = pres.substring(0, 9);
-
-                String linea = String.format(
-                    "%-4d %-32s %6d  %-14s %-10s %12s\n",
-                    item.getId(),
-                    prod,
-                    existencias,
-                    cat,
-                    pres,
-                    df.format(costo)
-                );
-
-                Text tFila = new Text(linea);
-                tFila.setFont(Font.font("Consolas", FontWeight.NORMAL, 8.5));
-
-                paginaActual.getChildren().add(tFila);
-                paginaActual.applyCss();
-                paginaActual.layout();
-
-                if (paginaActual.prefHeight(anchoUtil) > altoUtil && paginaActual.getChildren().size() > 2) {
-                    paginaActual.getChildren().remove(tFila);
-                    job.printPage(paginaActual);
-
-                    paginaActual = crearPaginaBase(anchoUtil);
-                    Text headerCont = new Text(
-                        "LA ROSITA - REPORTE DE INVENTARIO (Continuación)\n" +
-                        String.format("%-4s %-32s %6s  %-14s %-10s %12s\n", "ID", "PRODUCTO", "EXIST.", "CATEGORÍA", "PRES.", "COSTO (U)") +
-                        "----------------------------------------------------------------------------------------\n"
-                    );
-                    headerCont.setFont(Font.font("Consolas", FontWeight.BOLD, 8.5));
-                    paginaActual.getChildren().addAll(headerCont, tFila);
-                }
+            if (archivoPdf != null) {
+                Alert ok = new Alert(Alert.AlertType.INFORMATION);
+                ok.setTitle("PDF Generado");
+                ok.setHeaderText(null);
+                ok.setContentText("Reporte exportado correctamente a:\n" + archivoPdf.getAbsolutePath());
+                ok.showAndWait();
             }
-
-            Text tResumen = new Text(
-                "========================================================================================\n" +
-                String.format("TOTAL PRODUCTOS: %d   |   UNIDADES EN EXISTENCIA: %d   |   VALOR TOTAL: %s\n",
-                        itemsTabla.size(), totalUnidades, df.format(valorTotalInventario))
-            );
-            tResumen.setFont(Font.font("Consolas", FontWeight.BOLD, 9));
-            paginaActual.getChildren().add(tResumen);
-
-            if (!paginaActual.getChildren().isEmpty()) {
-                job.printPage(paginaActual);
+         } catch (Throwable t) {
+            Throwable raiz = t;
+            while (raiz.getCause() != null) {
+                raiz = raiz.getCause();
             }
-            job.endJob();
+            raiz.printStackTrace();
+            Alert err = new Alert(Alert.AlertType.ERROR);
+            err.setTitle("Error en JasperReports");
+            err.setHeaderText("Causa real del error");
+            err.setContentText(raiz.toString());
+            err.showAndWait();
         }
     }
 

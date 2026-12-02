@@ -1,9 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
 <?import javafx.geometry.Insets?>
-<?import javafx.scene.Cursor?>
-<?import javafx.scene.control.Button?>
-<?import javafx.scene.control.Label?>
 <?import javafx.scene.control.ScrollPane?>
 <?import javafx.scene.control.TextField?>
 <?import javafx.scene.layout.BorderPane?>
@@ -11,7 +8,6 @@
 <?import javafx.scene.layout.GridPane?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.Region?>
-<?import javafx.scene.layout.RowConstraints?>
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.text.Font?>
 
@@ -22,9 +18,9 @@
          <padding>
             <Insets bottom="20.0" left="25.0" right="25.0" top="20.0" />
          </padding>
-         
+
          <HBox alignment="CENTER_LEFT" spacing="10.0">
-            <TextField prefHeight="40.0" prefWidth="320.0" promptText="🔍 Buscar" style="-fx-background-color: #FFFFFF; -fx-border-color: #8C7A6B; -fx-border-radius: 8; -fx-background-radius: 8; -fx-text-fill: #3D2622;">
+            <TextField fx:id="txtBuscar" prefHeight="40.0" prefWidth="320.0" promptText="🔍 Buscar" style="-fx-background-color: #FFFFFF; -fx-border-color: #8C7A6B; -fx-border-radius: 8; -fx-background-radius: 8; -fx-text-fill: #3D2622;">
                <font>
                   <Font size="14.0" />
                </font>
@@ -34,106 +30,14 @@
 
          <ScrollPane fitToWidth="true" style="-fx-background-color: transparent; -fx-border-color: transparent;" VBox.vgrow="ALWAYS">
             <content>
-               <GridPane hgap="25.0" vgap="25.0">
-                 <columnConstraints>
-                   <ColumnConstraints hgrow="SOMETIMES" minWidth="10.0" percentWidth="50.0" prefWidth="100.0" />
-                   <ColumnConstraints hgrow="SOMETIMES" minWidth="10.0" percentWidth="50.0" prefWidth="100.0" />
-                 </columnConstraints>
-                 <rowConstraints>
-                   <RowConstraints minHeight="10.0" vgrow="SOMETIMES" />
-                   <RowConstraints minHeight="10.0" vgrow="SOMETIMES" />
-                 </rowConstraints>
-                  <children>
-                     
-                     <VBox style="-fx-background-color: #FFFFFF; -fx-border-color: #E6DFD3; -fx-border-radius: 12; -fx-background-radius: 12;" GridPane.columnIndex="0" GridPane.rowIndex="0">
-   <HBox alignment="CENTER_LEFT" prefHeight="80.0" style="-fx-background-color: #8C7A6B; -fx-background-radius: 10 10 0 0;" VBox.vgrow="NEVER">
-      <padding><Insets left="20.0" right="20.0" /></padding>
-      <Label text="🌾 Materias Primas" textFill="WHITE"><font><Font name="System Bold" size="18.0" /></font></Label>
-      <Region HBox.hgrow="ALWAYS" />
-      <VBox alignment="CENTER_RIGHT">
-         <Label text="150" textFill="WHITE"><font><Font name="System Bold" size="20.0" /></font></Label>
-         <Label text="Productos" textFill="#EFE8DD"><font><Font size="12.0" /></font></Label>
-      </VBox>
-   </HBox>
-   <VBox spacing="5.0" style="-fx-padding: 10;">
-      <Label prefHeight="35.0" prefWidth="1000.0" style="-fx-background-color: #FAF7F2; -fx-padding: 5 15; -fx-background-radius: 5;" text="⌄ Harinas y Levaduras" textFill="#3D2622" />
-      <Label prefHeight="35.0" prefWidth="1000.0" style="-fx-background-color: #FFFFFF; -fx-padding: 5 15; -fx-background-radius: 5;" text="  Azúcares y Endulzantes" textFill="#3D2622" />
-   </VBox>
-</VBox>
-
-<VBox style="-fx-background-color: #FFFFFF; -fx-border-color: #E6DFD3; -fx-border-radius: 12; -fx-background-radius: 12;" GridPane.columnIndex="1" GridPane.rowIndex="0">
-   <HBox alignment="CENTER_LEFT" prefHeight="80.0" style="-fx-background-color: #3D2622; -fx-background-radius: 10 10 0 0;" VBox.vgrow="NEVER">
-      <padding><Insets left="20.0" right="20.0" /></padding>
-      <Label text="🌶️ Chiles Secos" textFill="WHITE"><font><Font name="System Bold" size="18.0" /></font></Label>
-      <Region HBox.hgrow="ALWAYS" />
-   </HBox>
-   <VBox spacing="5.0" style="-fx-padding: 10;">
-      <Label prefHeight="35.0" prefWidth="1000.0" style="-fx-background-color: #FAF7F2; -fx-padding: 5 15; -fx-background-radius: 5;" text="⌄ Chiles (Ancho, Guajillo, Árbol)" textFill="#3D2622" />
-      <Label prefHeight="35.0" prefWidth="1000.0" style="-fx-background-color: #FFFFFF; -fx-padding: 5 15; -fx-background-radius: 5;" text="  Semillas y Especias" textFill="#3D2622" />
-   </VBox>
-</VBox>
-
-<VBox style="-fx-background-color: #FFFFFF; -fx-border-color: #E6DFD3; -fx-border-radius: 12; -fx-background-radius: 12;" GridPane.columnIndex="0" GridPane.rowIndex="1">
-   <HBox alignment="CENTER_LEFT" prefHeight="80.0" style="-fx-background-color: #5C4033; -fx-background-radius: 10 10 0 0;" VBox.vgrow="NEVER">
-      <padding><Insets left="20.0" right="20.0" /></padding>
-      <Label text="🥤 Desechables" textFill="WHITE"><font><Font name="System Bold" size="18.0" /></font></Label>
-   </HBox>
-   <VBox spacing="5.0" style="-fx-padding: 10;">
-      <Label prefHeight="35.0" prefWidth="1000.0" style="-fx-background-color: #FAF7F2; -fx-padding: 5 15; -fx-background-radius: 5;" text="⌄ Vasos y Platos" textFill="#3D2622" />
-      <Label prefHeight="35.0" prefWidth="1000.0" style="-fx-background-color: #FFFFFF; -fx-padding: 5 15; -fx-background-radius: 5;" text="  Bolsas y Empaques" textFill="#3D2622" />
-   </VBox>
-</VBox>
-
-                  </children>
+               <GridPane fx:id="gridCategorias" hgap="25.0" vgap="25.0">
+                  <columnConstraints>
+                     <ColumnConstraints hgrow="SOMETIMES" minWidth="10.0" percentWidth="50.0" prefWidth="100.0" />
+                     <ColumnConstraints hgrow="SOMETIMES" minWidth="10.0" percentWidth="50.0" prefWidth="100.0" />
+                  </columnConstraints>
                </GridPane>
             </content>
          </ScrollPane>
       </VBox>
    </center>
-   
-   <right>
-      <VBox alignment="TOP_CENTER" prefWidth="250.0" spacing="20.0" style="-fx-background-color: #EFE8DD; -fx-border-color: transparent transparent transparent #8C7A6B; -fx-border-width: 0 0 0 4;" BorderPane.alignment="CENTER">
-         <padding>
-            <Insets bottom="30.0" left="20.0" right="20.0" top="40.0" />
-         </padding>
-         <Label alignment="CENTER" text="Panel de Acciones&#10;de Categoría" textAlignment="CENTER" textFill="#3D2622">
-            <font>
-               <Font name="System Bold" size="18.0" />
-            </font>
-            <VBox.margin>
-               <Insets bottom="10.0" />
-            </VBox.margin>
-         </Label>
-         
-         <Button id="bttnAgregar" fx:id="btnAgregar" alignment="CENTER_LEFT" mnemonicParsing="false" prefHeight="60.0" prefWidth="200.0" style="-fx-background-color: #3D2622; -fx-text-fill: white; -fx-background-radius: 8;" text="+  AGREGAR&#10;   CATEGORÍA">
-            <font>
-               <Font name="System Bold" size="14.0" />
-            </font>
-            <padding>
-               <Insets left="20.0" />
-            </padding>
-            <cursor><Cursor fx:constant="HAND" /></cursor>
-         </Button>
-         
-         <Button id="btnModificar" fx:id="btnModificar" alignment="CENTER_LEFT" mnemonicParsing="false" prefHeight="60.0" prefWidth="200.0" style="-fx-background-color: #8C7A6B; -fx-text-fill: white; -fx-background-radius: 8;" text="✎  MODIFICAR&#10;   CATEGORÍA">
-            <font>
-               <Font name="System Bold" size="14.0" />
-            </font>
-            <padding>
-               <Insets left="20.0" />
-            </padding>
-            <cursor><Cursor fx:constant="HAND" /></cursor>
-         </Button>
-         
-         <Button alignment="CENTER_LEFT" mnemonicParsing="false" prefHeight="60.0" prefWidth="200.0" style="-fx-background-color: #A61C1E; -fx-text-fill: white; -fx-background-radius: 8;" text="🗑  ELIMINAR&#10;   CATEGORÍA">
-            <font>
-               <Font name="System Bold" size="14.0" />
-            </font>
-            <padding>
-               <Insets left="20.0" />
-            </padding>
-            <cursor><Cursor fx:constant="HAND" /></cursor>
-         </Button>
-      </VBox>
-   </right>
 </BorderPane>

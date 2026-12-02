@@ -1,126 +1,112 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports"
-              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-              xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd"
-              name="reporte_stock" pageWidth="595" pageHeight="842" columnWidth="555" leftMargin="20" rightMargin="20" topMargin="20" bottomMargin="20" uuid="a1b2c3d4-e5f6-7a8b-9c0d-1e2f3a4b5c6d">
+<jasperReport name="reporte_inventario" language="java" pageWidth="595" pageHeight="842" columnWidth="555" leftMargin="20" rightMargin="20" topMargin="20" bottomMargin="20" uuid="a1b2c3d4-e5f6-7a8b-9c0d-1e2f3a4b5c6d">
 
-    <field name="id" class="java.lang.Integer"/>
-    <field name="producto" class="java.lang.String"/>
-    <field name="stockActual" class="java.lang.Integer"/>
-    <field name="categoria" class="java.lang.String"/>
-    <field name="presentacion" class="java.lang.String"/>
-    <field name="costo" class="java.lang.Double"/>
+	<parameter name="P_CATEGORIA" class="java.lang.String">
+		<defaultValueExpression><![CDATA["TODAS"]]></defaultValueExpression>
+	</parameter>
+	<parameter name="P_LOGO" class="java.io.InputStream"/>
 
-    <background>
-        <band splitType="Stretch"/>
-    </background>
+	<query language="sql"><![CDATA[SELECT Id, Producto, Existencia, Categoria, Presentacion, Costo
+                 FROM PRODUCTOS
+                 WHERE ($P{P_CATEGORIA} = 'TODAS' OR Categoria = $P{P_CATEGORIA})
+                 ORDER BY Id ASC]]></query>
 
-    <title>
-        <band height="60" splitType="Stretch">
-            <rectangle>
-                <reportElement x="0" y="0" width="555" height="50" backcolor="#F0F4F8" uuid="b2c3d4e5-f6a7-8b9c-0d1e-2f3a4b5c6d7e"/>
-                <graphicElement>
-                    <pen lineWidth="0.5" lineColor="#CCCCCC"/>
-                </graphicElement>
-            </rectangle>
-            <staticText>
-                <reportElement x="10" y="10" width="350" height="30" uuid="c3d4e5f6-a78b-9c0d-1e2f-3a4b5c6d7e8f"/>
-                <textElement verticalAlignment="Middle">
-                    <font size="14" isBold="true"/>
-                </textElement>
-                <text><![CDATA[REPORTE GENERAL DE INVENTARIO]]></text>
-            </staticText>
-            <textField pattern="dd/MM/yyyy HH:mm">
-                <reportElement x="430" y="15" width="115" height="20" uuid="d4e5f6a7-8b9c-0d1e-2f3a-4b5c6d7e8f9a"/>
-                <textElement textAlignment="Right" verticalAlignment="Middle"/>
-                <textFieldExpression><![CDATA[new java.util.Date()]]></textFieldExpression>
-            </textField>
-        </band>
-    </title>
+	<field name="Id" class="java.lang.Integer"/>
+	<field name="Producto" class="java.lang.String"/>
+	<field name="Existencia" class="java.lang.Integer"/>
+	<field name="Categoria" class="java.lang.String"/>
+	<field name="Presentacion" class="java.lang.String"/>
+	<field name="Costo" class="java.lang.Double"/>
 
-    <columnHeader>
-        <band height="28" splitType="Stretch">
-            <rectangle>
-                <reportElement x="0" y="0" width="555" height="24" backcolor="#2C3E50" uuid="e5f6a78b-9c0d-1e2f-3a4b-5c6d7e8f9a0b"/>
-            </rectangle>
-            <staticText>
-                <reportElement x="4" y="2" width="40" height="20" forecolor="#FFFFFF" uuid="f6a78b9c-0d1e-2f3a-4b5c-6d7e8f9a0b1c"/>
-                <textElement textAlignment="Center" verticalAlignment="Middle"><font size="9" isBold="true"/></textElement>
-                <text><![CDATA[ID]]></text>
-            </staticText>
-            <staticText>
-                <reportElement x="48" y="2" width="180" height="20" forecolor="#FFFFFF" uuid="8b9c0d1e-2f3a-4b5c-6d7e-8f9a0b1c2d3e"/>
-                <textElement verticalAlignment="Middle"><font size="9" isBold="true"/></textElement>
-                <text><![CDATA[PRODUCTO]]></text>
-            </staticText>
-            <staticText>
-                <reportElement x="232" y="2" width="65" height="20" forecolor="#FFFFFF" uuid="9c0d1e2f-3a4b-5c6d-7e8f-9a0b1c2d3e4f"/>
-                <textElement textAlignment="Right" verticalAlignment="Middle"><font size="9" isBold="true"/></textElement>
-                <text><![CDATA[STOCK]]></text>
-            </staticText>
-            <staticText>
-                <reportElement x="302" y="2" width="100" height="20" forecolor="#FFFFFF" uuid="0d1e2f3a-4b5c-6d7e-8f9a-0b1c2d3e4f5a"/>
-                <textElement verticalAlignment="Middle"><font size="9" isBold="true"/></textElement>
-                <text><![CDATA[CATEGORÍA]]></text>
-            </staticText>
-            <staticText>
-                <reportElement x="406" y="2" width="75" height="20" forecolor="#FFFFFF" uuid="a78b9c0d-1e2f-3a4b-5c6d-7e8f9a0b1c2d"/>
-                <textElement verticalAlignment="Middle"><font size="9" isBold="true"/></textElement>
-                <text><![CDATA[PRESENTACIÓN]]></text>
-            </staticText>
-            <staticText>
-                <reportElement x="485" y="2" width="66" height="20" forecolor="#FFFFFF" uuid="1e2f3a4b-5c6d-7e8f-9a0b-1c2d3e4f5a6b"/>
-                <textElement textAlignment="Right" verticalAlignment="Middle"><font size="9" isBold="true"/></textElement>
-                <text><![CDATA[COSTO]]></text>
-            </staticText>
-        </band>
-    </columnHeader>
+	<variable name="TOTAL_UNIDADES" class="java.lang.Integer" calculation="Sum">
+		<expression><![CDATA[$F{Existencia}]]></expression>
+	</variable>
+	<variable name="VALOR_INVENTARIO" class="java.lang.Double" calculation="Sum">
+		<expression><![CDATA[$F{Existencia} * $F{Costo}]]></expression>
+	</variable>
 
-    <detail>
-        <band height="20" splitType="Stretch">
-            <textField>
-                <reportElement x="4" y="0" width="40" height="18" uuid="3a4b5c6d-7e8f-9a0b-1c2d-3e4f5a6b7c8d"/>
-                <textElement textAlignment="Center" verticalAlignment="Middle"><font size="9"/></textElement>
-                <textFieldExpression><![CDATA[$F{id}]]></textFieldExpression>
-            </textField>
-            <textField>
-                <reportElement x="48" y="0" width="180" height="18" uuid="5c6d7e8f-9a0b-1c2d-3e4f-5a6b7c8d9e0f"/>
-                <textElement verticalAlignment="Middle"><font size="9"/></textElement>
-                <textFieldExpression><![CDATA[$F{producto}]]></textFieldExpression>
-            </textField>
-            <textField>
-                <reportElement x="232" y="0" width="65" height="18" uuid="6d7e8f9a-0b1c-2d3e-4f5a-6b7c8d9e0f1a"/>
-                <textElement textAlignment="Right" verticalAlignment="Middle"><font size="9"/></textElement>
-                <textFieldExpression><![CDATA[$F{stockActual}]]></textFieldExpression>
-            </textField>
-            <textField>
-                <reportElement x="302" y="0" width="100" height="18" uuid="7e8f9a0b-1c2d-3e4f-5a6b-7c8d9e0f1a2b"/>
-                <textElement verticalAlignment="Middle"><font size="9"/></textElement>
-                <textFieldExpression><![CDATA[$F{categoria}]]></textFieldExpression>
-            </textField>
-            <textField>
-                <reportElement x="406" y="0" width="75" height="18" uuid="4b5c6d7e-8f9a-0b1c-2d3e-4f5a6b7c8d9e"/>
-                <textElement verticalAlignment="Middle"><font size="9"/></textElement>
-                <textFieldExpression><![CDATA[$F{presentacion}]]></textFieldExpression>
-            </textField>
-            <textField pattern="¤#,##0.00">
-                <reportElement x="485" y="0" width="66" height="18" uuid="8f9a0b1c-2d3e-4f5a-6b7c-8d9e0f1a2b3c"/>
-                <textElement textAlignment="Right" verticalAlignment="Middle"><font size="9"/></textElement>
-                <textFieldExpression><![CDATA[$F{costo}]]></textFieldExpression>
-            </textField>
-            <line>
-                <reportElement x="0" y="19" width="555" height="1" forecolor="#E0E0E0" uuid="1c2d3e4f-5a6b-7c8d-9e0f-1a2b3c4d5e6f"/>
-            </line>
-        </band>
-    </detail>
+	<title height="78" splitType="Stretch">
+		<element kind="rectangle" uuid="b2c3d4e5-f6a7-8b9c-0d1e-2f3a4b5c6d7e" x="0" y="0" width="555" height="68" backcolor="#EFE8DD" radius="6">
+			<pen lineWidth="1.0" lineColor="#8C7A6B"/>
+		</element>
+		<element kind="image" uuid="11111111-2222-3333-4444-555555555555" x="10" y="9" width="50" height="50" scaleImage="RetainShape" hImageAlign="Center" vImageAlign="Middle" onErrorType="Blank">
+			<expression><![CDATA[$P{P_LOGO}]]></expression>
+		</element>
+		<element kind="staticText" uuid="c3d4e5f6-a78b-9c0d-1e2f-3a4b5c6d7e8f" x="70" y="8" width="320" height="22" forecolor="#3D2622" fontSize="15.0" bold="true" vTextAlign="Middle">
+			<text><![CDATA[LA ROSITA - REPORTE DE INVENTARIO]]></text>
+		</element>
+		<element kind="textField" uuid="22222222-3333-4444-5555-666666666666" x="70" y="32" width="320" height="18" forecolor="#5C4033" fontSize="10.0" bold="true" vTextAlign="Middle">
+			<expression><![CDATA[$P{P_CATEGORIA}.equals("TODAS") ? "Tipo: Inventario General" : "Filtro por Categoría: " + $P{P_CATEGORIA}]]></expression>
+		</element>
+		<element kind="staticText" uuid="33333333-4444-5555-6666-777777777777" x="400" y="12" width="145" height="15" forecolor="#6E5A53" fontSize="8.0" bold="true" hTextAlign="Right" vTextAlign="Middle">
+			<text><![CDATA[Fecha y Hora de Emisión:]]></text>
+		</element>
+		<element kind="textField" uuid="d4e5f6a7-8b9c-0d1e-2f3a-4b5c6d7e8f9a" x="400" y="28" width="145" height="20" forecolor="#3D2622" fontSize="9.0" bold="true" pattern="dd/MM/yyyy hh:mm:ss a" hTextAlign="Right" vTextAlign="Middle">
+			<expression><![CDATA[new java.util.Date()]]></expression>
+		</element>
+	</title>
 
-    <pageFooter>
-        <band height="30" splitType="Stretch">
-            <textField>
-                <reportElement x="435" y="5" width="120" height="20" uuid="2d3e4f5a-6b7c-8d9e-0f1a-2b3c4d5e6f7a"/>
-                <textElement textAlignment="Right"/>
-                <textFieldExpression><![CDATA["Página " + $V{PAGE_NUMBER}]]></textFieldExpression>
-            </textField>
-        </band>
-    </pageFooter>
-</jasperReport>
+	<columnHeader height="26" splitType="Stretch">
+		<element kind="rectangle" uuid="e5f6a78b-9c0d-1e2f-3a4b-5c6d7e8f9a0b" x="0" y="0" width="555" height="24" backcolor="#3D2622"/>
+		<element kind="staticText" uuid="f6a78b9c-0d1e-2f3a-4b5c-6d7e8f9a0b1c" x="4" y="2" width="38" height="20" forecolor="#FFFFFF" fontSize="9.0" bold="true" hTextAlign="Center" vTextAlign="Middle">
+			<text><![CDATA[ID]]></text>
+		</element>
+		<element kind="staticText" uuid="8b9c0d1e-2f3a-4b5c-6d7e-8f9a0b1c2d3e" x="46" y="2" width="190" height="20" forecolor="#FFFFFF" fontSize="9.0" bold="true" vTextAlign="Middle">
+			<text><![CDATA[PRODUCTO]]></text>
+		</element>
+		<element kind="staticText" uuid="9c0d1e2f-3a4b-5c6d-7e8f-9a0b1c2d3e4f" x="240" y="2" width="55" height="20" forecolor="#FFFFFF" fontSize="9.0" bold="true" hTextAlign="Right" vTextAlign="Middle">
+			<text><![CDATA[EXIST.]]></text>
+		</element>
+		<element kind="staticText" uuid="0d1e2f3a-4b5c-6d7e-8f9a-0b1c2d3e4f5a" x="302" y="2" width="100" height="20" forecolor="#FFFFFF" fontSize="9.0" bold="true" vTextAlign="Middle">
+			<text><![CDATA[CATEGORÍA]]></text>
+		</element>
+		<element kind="staticText" uuid="a78b9c0d-1e2f-3a4b-5c6d-7e8f9a0b1c2d" x="406" y="2" width="75" height="20" forecolor="#FFFFFF" fontSize="9.0" bold="true" vTextAlign="Middle">
+			<text><![CDATA[PRESENTACIÓN]]></text>
+		</element>
+		<element kind="staticText" uuid="1e2f3a4b-5c6d-7e8f-9a0b-1c2d3e4f5a6b" x="485" y="2" width="66" height="20" forecolor="#FFFFFF" fontSize="9.0" bold="true" hTextAlign="Right" vTextAlign="Middle">
+			<text><![CDATA[COSTO (U)]]></text>
+		</element>
+	</columnHeader>
+
+	<detail>
+		<band height="20" splitType="Stretch">
+			<element kind="textField" uuid="3a4b5c6d-7e8f-9a0b-1c2d-3e4f5a6b7c8d" x="4" y="0" width="38" height="18" fontSize="9.0" hTextAlign="Center" vTextAlign="Middle">
+				<expression><![CDATA[$F{Id}]]></expression>
+			</element>
+			<element kind="textField" uuid="5c6d7e8f-9a0b-1c2d-3e4f-5a6b7c8d9e0f" x="46" y="0" width="190" height="18" fontSize="9.0" textAdjust="StretchHeight" vTextAlign="Middle">
+				<expression><![CDATA[$F{Producto}]]></expression>
+			</element>
+			<element kind="textField" uuid="6d7e8f9a-0b1c-2d3e-4f5a-6b7c8d9e0f1a" x="240" y="0" width="55" height="18" fontSize="9.0" hTextAlign="Right" vTextAlign="Middle">
+				<expression><![CDATA[$F{Existencia}]]></expression>
+			</element>
+			<element kind="textField" uuid="7e8f9a0b-1c2d-3e4f-5a6b-7c8d9e0f1a2b" x="302" y="0" width="100" height="18" fontSize="9.0" vTextAlign="Middle">
+				<expression><![CDATA[$F{Categoria}]]></expression>
+			</element>
+			<element kind="textField" uuid="4b5c6d7e-8f9a-0b1c-2d3e-4f5a6b7c8d9e" x="406" y="0" width="75" height="18" fontSize="9.0" vTextAlign="Middle">
+				<expression><![CDATA[$F{Presentacion}]]></expression>
+			</element>
+			<element kind="textField" uuid="8f9a0b1c-2d3e-4f5a-6b7c-8d9e0f1a2b3c" x="485" y="0" width="66" height="18" fontSize="9.0" pattern="$#,##0.00" hTextAlign="Right" vTextAlign="Middle">
+				<expression><![CDATA[$F{Costo}]]></expression>
+			</element>
+			<element kind="line" uuid="1c2d3e4f-5a6b-7c8d-9e0f-1a2b3c4d5e6f" x="0" y="19" width="555" height="1" forecolor="#E6DFD3"/>
+		</band>
+	</detail>
+
+	<pageFooter height="25" splitType="Stretch">
+		<element kind="textField" uuid="2d3e4f5a-6b7c-8d9e-0f1a-2b3c4d5e6f7a" x="435" y="4" width="120" height="18" forecolor="#6E5A53" fontSize="9.0" hTextAlign="Right">
+			<expression><![CDATA["Página " + $V{PAGE_NUMBER}]]></expression>
+		</element>
+	</pageFooter>
+
+	<summary height="36" splitType="Stretch">
+		<element kind="rectangle" uuid="44444444-5555-6666-7777-888888888888" x="0" y="6" width="555" height="26" backcolor="#F6F1EA">
+			<pen lineWidth="0.8" lineColor="#8C7A6B"/>
+		</element>
+		<element kind="textField" uuid="55555555-6666-7777-8888-999999999999" x="10" y="9" width="260" height="20" forecolor="#3D2622" fontSize="9.0" bold="true" vTextAlign="Middle">
+			<expression><![CDATA["Total Productos: " + $V{REPORT_COUNT} + "   |   Existencias Totales: " + $V{TOTAL_UNIDADES}]]></expression>
+		</element>
+		<element kind="textField" uuid="66666666-7777-8888-9999-000000000000" x="280" y="9" width="265" height="20" forecolor="#3D2622" fontSize="9.0" bold="true" pattern="Valor Total Inventario: $#,##0.00" hTextAlign="Right" vTextAlign="Middle">
+			<expression><![CDATA[$V{VALOR_INVENTARIO}]]></expression>
+		</element>
+	</summary>
+</jasperReport>	
