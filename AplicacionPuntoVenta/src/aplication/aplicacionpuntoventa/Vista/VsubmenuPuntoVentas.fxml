@@ -65,12 +65,10 @@
             </TableView>
 
             <HBox spacing="10.0">
-               <Button maxWidth="Infinity" minWidth="120.0" prefHeight="38.0" style="-fx-background-color: #A61C1E; -fx-text-fill: white; -fx-background-radius: 6; -fx-font-weight: bold;" text="❌ Cancelar Venta" HBox.hgrow="ALWAYS">
-                  <cursor><Cursor fx:constant="HAND" /></cursor>
-               </Button>
-               <Button fx:id="btnModoDevolucion" maxWidth="Infinity" minWidth="120.0" prefHeight="38.0" style="-fx-background-color: #8C7A6B; -fx-text-fill: white; -fx-background-radius: 6; -fx-font-weight: bold;" text="↩ Procesar Devolución" HBox.hgrow="ALWAYS">
-                  <cursor><Cursor fx:constant="HAND" /></cursor>
-               </Button>
+               <Button fx:id="btnCancelarVenta" onAction="#cancelarVenta" maxWidth="Infinity" minWidth="120.0" prefHeight="38.0" style="-fx-background-color: #A61C1E; -fx-text-fill: white; -fx-background-radius: 6; -fx-font-weight: bold;" text="❌ Cancelar Venta" HBox.hgrow="ALWAYS">
+   <cursor><Cursor fx:constant="HAND" /></cursor>
+</Button>
+               
             </HBox>
          </VBox>
 

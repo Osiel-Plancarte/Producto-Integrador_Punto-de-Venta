@@ -308,4 +308,16 @@ public class ServicioInventario {
         stagePreview.setScene(scene);
         stagePreview.show();
     }
+    public void actualizarProductoEnAccess(int idProducto, int nuevaExistencia, double nuevoCosto) throws Exception {
+        String sql = "UPDATE PRODUCTOS SET Existencia = ?, Costo = ? WHERE Id = ?";
+
+        try (Connection conn = DriverManager.getConnection(obtenerUrlJdbc());
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, nuevaExistencia);
+            ps.setDouble(2, nuevoCosto);
+            ps.setInt(3, idProducto);
+            ps.executeUpdate();
+        }
+        cargarDesdeAccess();
+    }
 }

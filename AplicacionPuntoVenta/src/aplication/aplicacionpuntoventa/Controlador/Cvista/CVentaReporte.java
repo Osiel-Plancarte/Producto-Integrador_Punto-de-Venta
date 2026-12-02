@@ -18,7 +18,10 @@ import javafx.scene.control.Label;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.cell.PropertyValueFactory;
-
+import java.io.File;
+import java.util.ArrayList;
+import java.util.List;
+import javafx.stage.FileChooser;
 import java.net.URL;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -165,10 +168,64 @@ public class CVentaReporte implements Initializable {
     }
 
     private void exportarPdf() {
-        Alert alerta = new Alert(Alert.AlertType.INFORMATION);
-        alerta.setTitle("Exportar PDF");
-        alerta.setHeaderText(null);
-        alerta.setContentText("Total de ventas en el reporte actual: " + (ventasFiltradas != null ? ventasFiltradas.size() : 0));
-        alerta.showAndWait();
+        try {
+            FileChooser fileChooser = new FileChooser();
+            fileChooser.setTitle("Guardar Reporte de Ventas en PDF");
+            fileChooser.setInitialFileName("Reporte_Ventas.pdf");
+            fileChooser.getExtensionFilters().add(
+                    new FileChooser.ExtensionFilter("Archivo PDF (*.pdf)", "*.pdf")
+            );
+
+            File destino = fileChooser.showSaveDialog(
+                    tablaReporte != null && tablaReporte.getScene() != null
+                            ? tablaReporte.getScene().getWindow()
+                            : null
+            );
+            if (destino == null) {
+                return;
+            }
+
+            String inicioStr = (dpFiltroInicio != null && dpFiltroInicio.getValue() != null)
+                    ? dpFiltroInicio.getValue().toString() : "Inicio";
+            String finStr = (dpFiltroFin != null && dpFiltroFin.getValue() != null)
+                    ? dpFiltroFin.getValue().toString() : "Fin";
+            String rangoTexto = inicioStr + " al " + finStr;
+
+            String brutaStr = (lblVentaBruta != null) ? lblVentaBruta.getText() : "$ 0.00";
+            String gananciaStr = (lblGanancia != null) ? lblGanancia.getText() : "$ 0.00";
+            String promedioStr = (lblTicketPromedio != null) ? lblTicketPromedio.getText() : "$ 0.00";
+            String ticketsStr = (lblNumTickets != null) ? lblNumTickets.getText() : "0";
+
+            List<MVenta> visibles = (tablaReporte != null && tablaReporte.getItems() != null)
+                    ? new ArrayList<>(tablaReporte.getItems())
+                    : new ArrayList<>();
+
+            servicioVentas.exportarReporteVentasPdf(
+                    rangoTexto,
+                    brutaStr,
+                    gananciaStr,
+                    promedioStr,
+                    ticketsStr,
+                    visibles,
+                    destino.getAbsolutePath()
+            );
+
+            Alert ok = new Alert(Alert.AlertType.INFORMATION);
+            ok.setTitle("PDF Generado");
+            ok.setHeaderText(null);
+            ok.setContentText("Reporte de ventas exportado correctamente a:\n" + destino.getAbsolutePath());
+            ok.showAndWait();
+        } catch (Throwable t) {
+            Throwable raiz = t;
+            while (raiz.getCause() != null) {
+                raiz = raiz.getCause();
+            }
+            raiz.printStackTrace();
+            Alert err = new Alert(Alert.AlertType.ERROR);
+            err.setTitle("Error al exportar PDF");
+            err.setHeaderText("No se pudo generar el PDF con JasperReports");
+            err.setContentText(raiz.toString());
+            err.showAndWait();
+        }
     }
 }

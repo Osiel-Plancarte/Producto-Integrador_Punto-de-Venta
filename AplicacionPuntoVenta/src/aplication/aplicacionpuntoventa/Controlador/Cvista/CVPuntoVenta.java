@@ -40,7 +40,7 @@ public class CVPuntoVenta implements Initializable {
     @FXML private TableColumn<MInventario, String> colCategoria;
     @FXML private TableColumn<MInventario, String> colpresentacion;
     @FXML private TableColumn<MInventario, Double> colCosto;
-
+    @FXML private Button btnCancelarVenta;
     @FXML private TextField txtId;
     @FXML private TextField txtCantidad;
     @FXML private Button Agregar;
@@ -270,6 +270,37 @@ public class CVPuntoVenta implements Initializable {
             }
         } catch (Exception e) {
             System.out.println("Error al guardar el ticket en TXT: " + e.getMessage());
+        }
+    }
+    
+    @FXML
+    private void cancelarVenta() {
+        ObservableList<MItemCarrito> carrito = ventaLogica.getCarrito();
+        if (carrito.isEmpty()
+                && txtId.getText().trim().isEmpty()
+                && txtCantidad.getText().trim().isEmpty()
+                && txtEfectivo.getText().trim().isEmpty()) {
+            return;
+        }
+
+        carrito.clear();
+        if (panel != null) {
+            panel.refresh();
+        }
+        if (txtId != null) {
+            txtId.clear();
+        }
+        if (txtCantidad != null) {
+            txtCantidad.clear();
+        }
+        if (txtEfectivo != null) {
+            txtEfectivo.clear();
+        }
+        if (lblGranTotal != null) {
+            lblGranTotal.setText("$ 0.00");
+        }
+        if (lblCambio != null) {
+            lblCambio.setText("$ 0.00");
         }
     }
 }

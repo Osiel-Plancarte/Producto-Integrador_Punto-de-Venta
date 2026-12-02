@@ -2,36 +2,30 @@ package aplication.aplicacionpuntoventa.Controlador;
 
 import aplication.aplicacionpuntoventa.Modelo.MInventario;
 import aplication.aplicacionpuntoventa.Modelo.ServicioInventario;
+import java.net.URL;
+import java.sql.SQLException;
+import java.util.Optional;
+import java.util.ResourceBundle;
 import javafx.collections.ObservableList;
 import javafx.collections.transformation.SortedList;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.fxml.Initializable;
+import javafx.geometry.Insets;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
+import javafx.scene.control.Dialog;
+import javafx.scene.control.Label;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
 import javafx.scene.control.cell.PropertyValueFactory;
+import javafx.scene.layout.GridPane;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
-import java.text.DecimalFormat;
-import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
-import javafx.print.PageLayout;
-import javafx.print.PrinterJob;
-import javafx.scene.text.Font;
-import javafx.scene.text.FontWeight;
-import javafx.scene.text.Text;
-import javafx.scene.text.TextFlow;
-
-import java.net.URL;
-import java.sql.SQLException;
-import java.util.ArrayList;
-import java.util.ResourceBundle;
 
 public class CInventario implements Initializable {
 
@@ -44,11 +38,11 @@ public class CInventario implements Initializable {
     @FXML private TableColumn<MInventario, String> colCategoria;
     @FXML private TableColumn<MInventario, String> colpresentacion;
     @FXML private TableColumn<MInventario, Double> colCosto;
-
-
-    private ServicioInventario servicioInventario;
     @FXML private Button btnAnadir;
     @FXML private Button btnEliminar;
+    @FXML private Button btnModificar;
+
+    private ServicioInventario servicioInventario;
 
     @FXML
     private void abrirAgregar() {
@@ -81,6 +75,78 @@ public class CInventario implements Initializable {
             alert.setHeaderText(null);
             alert.setContentText("No se pudo abrir agregar.fxml: " + e.getMessage());
             alert.showAndWait();
+        }
+    }
+
+    @FXML
+    private void modificarProducto() {
+        MInventario seleccionado = tablaInventario.getSelectionModel().getSelectedItem();
+        if (seleccionado == null) {
+            Alert alerta = new Alert(Alert.AlertType.WARNING);
+            alerta.setTitle("Sin selección");
+            alerta.setHeaderText(null);
+            alerta.setContentText("Selecciona un producto de la tabla para modificarlo.");
+            alerta.showAndWait();
+            return;
+        }
+
+        Dialog<ButtonType> dialog = new Dialog<>();
+        dialog.setTitle("Modificar Producto");
+        dialog.setHeaderText("Editando: " + seleccionado.getProducto() + " (ID: " + seleccionado.getId() + ")");
+        dialog.getDialogPane().getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
+
+        TextField txtExistencia = new TextField(String.valueOf(seleccionado.getStockActual()));
+        TextField txtCosto = new TextField(String.valueOf(seleccionado.getCosto()));
+
+        GridPane grid = new GridPane();
+        grid.setHgap(10);
+        grid.setVgap(10);
+        grid.setPadding(new Insets(15));
+        grid.add(new Label("Existencias:"), 0, 0);
+        grid.add(txtExistencia, 1, 0);
+        grid.add(new Label("Costo (U):"), 0, 1);
+        grid.add(txtCosto, 1, 1);
+
+        dialog.getDialogPane().setContent(grid);
+
+        Optional<ButtonType> resultado = dialog.showAndWait();
+        if (resultado.isPresent() && resultado.get() == ButtonType.OK) {
+            try {
+                int nuevaExistencia = Integer.parseInt(txtExistencia.getText().trim());
+                double nuevoCosto = Double.parseDouble(txtCosto.getText().trim().replace(",", "."));
+
+                if (nuevaExistencia < 0 || nuevoCosto < 0) {
+                    throw new NumberFormatException("Valores negativos no permitidos");
+                }
+
+                servicioInventario.actualizarProductoEnAccess(
+                        seleccionado.getId(),
+                        nuevaExistencia,
+                        nuevoCosto
+                );
+
+                recargarInventario();
+                tablaInventario.refresh();
+
+                Alert ok = new Alert(Alert.AlertType.INFORMATION);
+                ok.setTitle("Actualizado");
+                ok.setHeaderText(null);
+                ok.setContentText("Producto actualizado correctamente.");
+                ok.showAndWait();
+            } catch (NumberFormatException ex) {
+                Alert error = new Alert(Alert.AlertType.ERROR);
+                error.setTitle("Datos inválidos");
+                error.setHeaderText(null);
+                error.setContentText("Ingresa números válidos (existencia entera y costo numérico).");
+                error.showAndWait();
+            } catch (Exception e) {
+                e.printStackTrace();
+                Alert error = new Alert(Alert.AlertType.ERROR);
+                error.setTitle("Error al actualizar");
+                error.setHeaderText(null);
+                error.setContentText("No se pudo actualizar en Access: " + e.getMessage());
+                error.showAndWait();
+            }
         }
     }
 
@@ -127,6 +193,14 @@ public class CInventario implements Initializable {
         colpresentacion.setCellValueFactory(new PropertyValueFactory<>("presentacion"));
         colCosto.setCellValueFactory(new PropertyValueFactory<>("costo"));
 
+        if (tablaInventario != null) {
+            tablaInventario.setOnMouseClicked(event -> {
+                if (event.getClickCount() == 2 && tablaInventario.getSelectionModel().getSelectedItem() != null) {
+                    modificarProducto();
+                }
+            });
+        }
+
         try {
             servicioInventario = new ServicioInventario();
             configurarBusqueda();
@@ -135,15 +209,13 @@ public class CInventario implements Initializable {
             System.err.println("Error al inicializar ServicioInventario: " + e.getMessage());
             e.printStackTrace();
         } catch (Exception e) {
-			// TODO Auto-generated catch block
-			e.printStackTrace();
-		}
+            e.printStackTrace();
+        }
     }
 
     @FXML
     private void imprimir() {
         try {
-            // Obtener categorías únicas del inventario actual
             java.util.List<String> opciones = new java.util.ArrayList<>();
             opciones.add("TODAS (Inventario General)");
             servicioInventario.getListaProductos().stream()
@@ -180,7 +252,7 @@ public class CInventario implements Initializable {
                 ok.setContentText("Reporte exportado correctamente a:\n" + archivoPdf.getAbsolutePath());
                 ok.showAndWait();
             }
-         } catch (Throwable t) {
+        } catch (Throwable t) {
             Throwable raiz = t;
             while (raiz.getCause() != null) {
                 raiz = raiz.getCause();
@@ -192,14 +264,6 @@ public class CInventario implements Initializable {
             err.setContentText(raiz.toString());
             err.showAndWait();
         }
-    }
-
-    private TextFlow crearPaginaBase(double anchoUtil) {
-        TextFlow tf = new TextFlow();
-        tf.setPrefWidth(anchoUtil);
-        tf.setMaxWidth(anchoUtil);
-        tf.setLineSpacing(2.5);
-        return tf;
     }
 
     public void recargarInventario() throws Exception {

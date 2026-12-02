@@ -56,6 +56,10 @@
                </font>
             </Button>
             
+            <Button fx:id="btnModificar" onAction="#modificarProducto" mnemonicParsing="false" prefHeight="38.0" prefWidth="115.0"
+        style="-fx-background-color: #8C7A6B; -fx-text-fill: white; -fx-background-radius: 8; -fx-font-weight: bold;"
+        text="✎ Modificar" />
+        
             <Button fx:id="imprimir" mnemonicParsing="false" onAction="#imprimir" prefHeight="40.0" prefWidth="120.0" style="-fx-background-color: #8C7A6B; -fx-text-fill: white; -fx-background-radius: 6; -fx-font-weight: bold;" text="🖨 Imprimir">
                <cursor>
                   <Cursor fx:constant="HAND" />
