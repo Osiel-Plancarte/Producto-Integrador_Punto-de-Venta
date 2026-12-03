@@ -191,6 +191,7 @@ impl ServicioInventario {
     }
 
     pub fn agregar_producto(p: &MInventario, proveedor: &str) -> Result<(), String> {
+        Self::validar(p.stock_actual, p.costo)?;
         Self::con_accdb(|conn| {
             conn.execute(
                 "INSERT INTO INVENTARIO (Proveedor, Producto, Categoria, Presentacion, Existencia, Costo) \
@@ -210,6 +211,7 @@ impl ServicioInventario {
     }
 
     pub fn actualizar_producto(p: &MInventario) -> Result<(), String> {
+        Self::validar(p.stock_actual, p.costo)?;
         Self::con_accdb(|conn| {
             conn.execute(
                 "UPDATE INVENTARIO SET Existencia = ?, Costo = ? WHERE Id = ?",
@@ -226,5 +228,14 @@ impl ServicioInventario {
                 .map_err(|e| e.to_string())?;
             Ok(())
         })
+    }
+    fn validar(stock: i32, costo: f64) -> Result<(), String> {
+        if stock < 0 {
+            return Err("La existencia no puede ser negativa.".to_string());
+        }
+        if !costo.is_finite() || costo < 0.0 {
+            return Err("El costo debe ser un numero mayor o igual a 0.".to_string());
+        }
+    Ok(())
     }
 }

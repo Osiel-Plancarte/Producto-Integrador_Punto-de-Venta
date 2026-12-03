@@ -1,10 +1,12 @@
 use crate::models::{MInventario, MItemCarrito};
+use crate::reports::exportar_tabla_pdf;
 use crate::services::analisis_ia::ServicioAnalisisIA;
 use crate::services::inventario::ServicioInventario;
 use crate::services::punto_venta::ServicioPuntoVenta;
-use crate::reports::exportar_tabla_pdf;
 use eframe::egui;
-use self::vista_inventario_xml::{acciones_por_defecto, cargar_definicion_vista_xml, DefinicionVistaInventario};
+use self::vista_inventario_xml::{
+    acciones_por_defecto, cargar_definicion_vista_xml, DefinicionVistaInventario,
+};
 pub mod vista_inventario_xml;
 
 pub enum Dialogo {
@@ -17,24 +19,29 @@ pub enum Dialogo {
 
 #[derive(Default)]
 pub struct FormProducto {
+    pub id: String,
     pub proveedor: String,
     pub producto: String,
     pub categoria: String,
     pub presentacion: String,
     pub existencia: String,
     pub costo: String,
+    pub error: String,
 }
 
 #[derive(Default)]
 pub struct FormEdicion {
     pub existencias: String,
     pub costo: String,
+    pub error: String,
 }
 
 fn color_hex(hex: &str) -> egui::Color32 {
     let h = hex.trim_start_matches('#');
     match u32::from_str_radix(h, 16) {
-        Ok(v) if h.len() == 6 => egui::Color32::from_rgb((v >> 16) as u8, (v >> 8) as u8, v as u8),
+        Ok(v) if h.len() == 6 => {
+            egui::Color32::from_rgb((v >> 16) as u8, (v >> 8) as u8, v as u8)
+        }
         _ => egui::Color32::GRAY,
     }
 }
@@ -59,8 +66,20 @@ fn ventana(titulo: &str) -> egui::Window<'static> {
 }
 
 fn campo(ui: &mut egui::Ui, valor: &mut String, hint: &str) {
-    ui.add(egui::TextEdit::singleline(valor).hint_text(hint).desired_width(220.0));
+    ui.add(
+        egui::TextEdit::singleline(valor)
+            .hint_text(hint)
+            .desired_width(220.0),
+    );
 }
+
+#[derive(PartialEq)]
+pub enum TabPestaña {
+    PuntoVenta,
+    Inventario,
+    AnalisisIA,
+}
+
 pub struct AppPuntoVenta {
     pub servicio_pv: ServicioPuntoVenta,
     pub carrito: Vec<MItemCarrito>,
@@ -80,14 +99,6 @@ pub struct AppPuntoVenta {
     pub form_edicion: FormEdicion,
 }
 
-#[derive(PartialEq)]
-pub enum TabPestaña {
-    PuntoVenta,
-    Inventario,
-    Categorias,
-    AnalisisIA,
-}
-
 impl AppPuntoVenta {
     pub fn new(_cc: &eframe::CreationContext<'_>) -> Self {
         let vista_inventario =
@@ -105,10 +116,10 @@ impl AppPuntoVenta {
                 acciones: acciones_por_defecto(),
             });
 
-       let ruta_accdb = ServicioInventario::ruta_accdb_por_defecto();
-       let inventario = ServicioInventario::cargar_inventario(&ruta_accdb);
+        let ruta_accdb = ServicioInventario::ruta_accdb_por_defecto();
+        let inventario = ServicioInventario::cargar_inventario(&ruta_accdb);
 
-       Self {
+        Self {
             servicio_pv: ServicioPuntoVenta::new(inventario.clone()),
             carrito: Vec::new(),
             inventario,
@@ -128,7 +139,7 @@ impl AppPuntoVenta {
         }
     }
 
-        pub fn refrescar_inventario(&mut self) {
+    pub fn refrescar_inventario(&mut self) {
         let ruta_accdb = ServicioInventario::ruta_accdb_por_defecto();
         self.inventario = ServicioInventario::cargar_inventario(&ruta_accdb);
         self.sincronizar_servicio();
@@ -160,7 +171,8 @@ impl AppPuntoVenta {
                 Some(s) => {
                     self.form_edicion = FormEdicion {
                         existencias: s.stock_actual.to_string(),
-                        costo: s.costo.to_string(),
+                        costo: format!("{:.2}", s.costo),
+                        error: String::new(),
                     };
                     self.dialogo = Dialogo::Modificar;
                 }
@@ -221,26 +233,46 @@ impl AppPuntoVenta {
         ventana("Agregar Producto").show(ctx, |ui| {
             ui.heading("Agregar Producto al Inventario");
             ui.add_space(6.0);
-            egui::Grid::new("form_anadir").num_columns(2).spacing([16.0, 8.0]).show(ui, |ui| {
-                ui.label("Proveedor:");
-                campo(ui, &mut self.form_nuevo.proveedor, "");
-                ui.end_row();
-                ui.label("Producto:");
-                campo(ui, &mut self.form_nuevo.producto, "Nombre del producto");
-                ui.end_row();
-                ui.label("Categor\u{ed}a:");
-                campo(ui, &mut self.form_nuevo.categoria, "Ej. Materias Primas, Desechables");
-                ui.end_row();
-                ui.label("Presentaci\u{f3}n:");
-                campo(ui, &mut self.form_nuevo.presentacion, "Ej. Caja 12 uds, 500ml");
-                ui.end_row();
-                ui.label("Existencia:");
-                campo(ui, &mut self.form_nuevo.existencia, "Cantidad disponible");
-                ui.end_row();
-                ui.label("Costo:");
-                campo(ui, &mut self.form_nuevo.costo, "0.00");
-                ui.end_row();
-            });
+            egui::Grid::new("form_anadir")
+                .num_columns(2)
+                .spacing([16.0, 8.0])
+                .show(ui, |ui| {
+                    ui.label("Proveedor:");
+                    campo(ui, &mut self.form_nuevo.proveedor, "");
+                    ui.end_row();
+                    ui.label("Producto:");
+                    campo(ui, &mut self.form_nuevo.producto, "Nombre del producto");
+                    ui.end_row();
+                    ui.label("Categoría:");
+                    campo(
+                        ui,
+                        &mut self.form_nuevo.categoria,
+                        "Ej. Materias Primas, Desechables",
+                    );
+                    ui.end_row();
+                    ui.label("Presentación:");
+                    campo(
+                        ui,
+                        &mut self.form_nuevo.presentacion,
+                        "Ej. Caja 12 uds, 500ml",
+                    );
+                    ui.end_row();
+                    ui.label("Existencia:");
+                    campo(ui, &mut self.form_nuevo.existencia, "Cantidad disponible");
+                    ui.end_row();
+                    ui.label("Costo:");
+                    campo(ui, &mut self.form_nuevo.costo, "0.00");
+                    ui.end_row();
+                });
+
+            if !self.form_nuevo.error.is_empty() {
+                ui.add_space(6.0);
+                ui.colored_label(
+                    egui::Color32::from_rgb(180, 30, 30),
+                    &self.form_nuevo.error,
+                );
+            }
+
             ui.add_space(8.0);
             ui.horizontal(|ui| {
                 if ui.button("Guardar").clicked() {
@@ -259,35 +291,60 @@ impl AppPuntoVenta {
         }
     }
 
-        fn guardar_nuevo(&mut self) {
-        let f = &self.form_nuevo;
-        if f.producto.trim().is_empty() {
-            return self.aviso("El nombre del producto es obligatorio.");
+    fn guardar_nuevo(&mut self) {
+        let producto = self.form_nuevo.producto.trim().to_string();
+        if producto.is_empty() {
+            self.form_nuevo.error = "El nombre del producto es obligatorio.".to_string();
+            return;
         }
-        let stock = match f.existencia.trim().parse() {
-            Ok(v) => v,
-            Err(_) => return self.aviso("Existencia inv\u{e1}lida."),
+
+        // El tipo va en el parse (turbofish) para que el compilador conozca
+        // el tipo ANTES de evaluar la condicion del "if" en cada brazo.
+        let stock: i32 = match self.form_nuevo.existencia.trim().parse::<i32>() {
+            Ok(v) if v >= 0 => v,
+            Ok(_) => {
+                self.form_nuevo.error = "La existencia no puede ser negativa.".to_string();
+                return;
+            }
+            Err(_) => {
+                self.form_nuevo.error = "Existencia inválida.".to_string();
+                return;
+            }
         };
-        let costo = match f.costo.trim().replace(',', ".").parse() {
-            Ok(v) => v,
-            Err(_) => return self.aviso("Costo inv\u{e1}lido."),
+        let costo: f64 = match self
+            .form_nuevo
+            .costo
+            .trim()
+            .replace(',', ".")
+            .parse::<f64>()
+        {
+            Ok(v) if v.is_finite() && v >= 0.0 => v,
+            _ => {
+                self.form_nuevo.error =
+                    "El costo debe ser un número mayor o igual a 0.".to_string();
+                return;
+            }
         };
-        let proveedor = f.proveedor.trim().to_string();
+
+        let proveedor = self.form_nuevo.proveedor.trim().to_string();
         let nuevo = MInventario {
-            id: 0, // lo asigna Access (autonum\u{e9}rico)
-            producto: f.producto.trim().to_string(),
+            id: 0, // lo asigna Access (autonumerico)
+            producto,
             stock_actual: stock,
-            categoria: f.categoria.trim().to_string(),
-            presentacion: f.presentacion.trim().to_string(),
+            categoria: self.form_nuevo.categoria.trim().to_string(),
+            presentacion: self.form_nuevo.presentacion.trim().to_string(),
             costo,
         };
+
         match ServicioInventario::agregar_producto(&nuevo, &proveedor) {
             Ok(()) => {
                 self.form_nuevo = FormProducto::default();
                 self.refrescar_inventario();
                 self.aviso("Producto agregado.");
             }
-            Err(e) => self.aviso(&format!("No se pudo guardar en Access:\n{}", e)),
+            Err(e) => {
+                self.form_nuevo.error = format!("No se pudo guardar en Access: {}", e);
+            }
         }
     }
 
@@ -300,14 +357,26 @@ impl AppPuntoVenta {
         ventana("Modificar Producto").show(ctx, |ui| {
             ui.label(&titulo);
             ui.add_space(6.0);
-            egui::Grid::new("form_mod").num_columns(2).spacing([16.0, 8.0]).show(ui, |ui| {
-                ui.label("Existencias:");
-                campo(ui, &mut self.form_edicion.existencias, "");
-                ui.end_row();
-                ui.label("Costo (U):");
-                campo(ui, &mut self.form_edicion.costo, "");
-                ui.end_row();
-            });
+            egui::Grid::new("form_mod")
+                .num_columns(2)
+                .spacing([16.0, 8.0])
+                .show(ui, |ui| {
+                    ui.label("Existencias:");
+                    campo(ui, &mut self.form_edicion.existencias, "");
+                    ui.end_row();
+                    ui.label("Costo (U):");
+                    campo(ui, &mut self.form_edicion.costo, "");
+                    ui.end_row();
+                });
+
+            if !self.form_edicion.error.is_empty() {
+                ui.add_space(6.0);
+                ui.colored_label(
+                    egui::Color32::from_rgb(180, 30, 30),
+                    &self.form_edicion.error,
+                );
+            }
+
             ui.add_space(8.0);
             ui.horizontal(|ui| {
                 if ui.button("Aceptar").clicked() {
@@ -322,13 +391,30 @@ impl AppPuntoVenta {
             self.dialogo = Dialogo::Ninguno;
         }
         if aceptar {
-            let stock = match self.form_edicion.existencias.trim().parse() {
-                Ok(v) => v,
-                Err(_) => return self.aviso("Existencias inv\u{e1}lidas."),
+            let stock: i32 = match self.form_edicion.existencias.trim().parse::<i32>() {
+                Ok(v) if v >= 0 => v,
+                Ok(_) => {
+                    self.form_edicion.error = "La existencia no puede ser negativa.".to_string();
+                    return;
+                }
+                Err(_) => {
+                    self.form_edicion.error = "Existencias inválidas.".to_string();
+                    return;
+                }
             };
-            let costo = match self.form_edicion.costo.trim().replace(',', ".").parse() {
-                Ok(v) => v,
-                Err(_) => return self.aviso("Costo inv\u{e1}lido."),
+            let costo: f64 = match self
+                .form_edicion
+                .costo
+                .trim()
+                .replace(',', ".")
+                .parse::<f64>()
+            {
+                Ok(v) if v.is_finite() && v >= 0.0 => v,
+                _ => {
+                    self.form_edicion.error =
+                        "El costo debe ser un número mayor o igual a 0.".to_string();
+                    return;
+                }
             };
             let id = match &self.seleccionado {
                 Some(s) => s.id,
@@ -340,25 +426,32 @@ impl AppPuntoVenta {
             };
             item.stock_actual = stock;
             item.costo = costo;
+
             match ServicioInventario::actualizar_producto(&item) {
                 Ok(()) => {
                     self.refrescar_inventario();
                     self.aviso("Producto actualizado.");
                 }
-                Err(e) => self.aviso(&format!("No se pudo actualizar en Access:\n{}", e)),
+                Err(e) => {
+                    self.form_edicion.error = format!("No se pudo actualizar en Access: {}", e);
+                }
             }
         }
     }
 
     fn dialogo_eliminar(&mut self, ctx: &egui::Context) {
-        let nombre = self.seleccionado.as_ref().map(|s| s.producto.clone()).unwrap_or_default();
+        let nombre = self
+            .seleccionado
+            .as_ref()
+            .map(|s| s.producto.clone())
+            .unwrap_or_default();
         let (mut si, mut no) = (false, false);
-        ventana("Confirmar eliminaci\u{f3}n").show(ctx, |ui| {
-            ui.label(format!("\u{bf}Eliminar \u{ab}{}\u{bb} del inventario?", nombre));
-            ui.label("Esta acci\u{f3}n no se puede deshacer.");
+        ventana("Confirmar eliminación").show(ctx, |ui| {
+            ui.label(format!("¿Eliminar «{}» del inventario?", nombre));
+            ui.label("Esta acción no se puede deshacer.");
             ui.add_space(8.0);
             ui.horizontal(|ui| {
-                if ui.button("S\u{ed}, eliminar").clicked() {
+                if ui.button("Sí, eliminar").clicked() {
                     si = true;
                 }
                 if ui.button("Cancelar").clicked() {
@@ -416,74 +509,181 @@ impl eframe::App for AppPuntoVenta {
 
         egui::CentralPanel::default().show(ctx, |ui| match self.tab_activa {
             TabPestaña::PuntoVenta => {
-                ui.columns(2, |cols| {
-                    cols[0].vertical(|ui| {
-                        ui.heading("Catálogo de Productos");
-                        ui.text_edit_singleline(&mut self.texto_busqueda);
+    let mut aviso_pendiente: Option<String> = None;
+    let ancho_total = ui.available_width();
+    let ancho_col = ((ancho_total - 24.0) * 0.5).max(200.0);
 
-                        egui::ScrollArea::vertical().show(ui, |ui| {
+    ui.horizontal_top(|ui| {
+        ui.push_id("col_catalogo_venta", |ui| {
+            ui.allocate_ui_with_layout(
+                egui::vec2(ancho_col, ui.available_height()),
+                egui::Layout::top_down(egui::Align::Min),
+                |ui| {
+                    ui.set_max_width(ancho_col);
+                    ui.heading("Catálogo de Productos");
+                    ui.add_space(4.0);
+                    ui.add(
+                        egui::TextEdit::singleline(&mut self.texto_busqueda)
+                            .hint_text("🔍 Buscar producto...")
+                            .desired_width((ancho_col - 16.0).max(120.0)),
+                    );
+                    ui.add_space(8.0);
+
+                    egui::ScrollArea::both()
+                        .id_source("scroll_catalogo_venta")
+                        .max_width(ancho_col)
+                        .show(ui, |ui| {
                             let filtro = self.texto_busqueda.to_lowercase();
-                            for prod in &self.servicio_pv.lista_productos.clone() {
-                                if filtro.is_empty()
-                                    || prod.producto.to_lowercase().contains(&filtro)
-                                {
-                                    ui.horizontal(|ui| {
-                                        ui.label(format!(
-                                            "{} (${:.2}) - Stock: {}",
-                                            prod.producto, prod.costo, prod.stock_actual
-                                        ));
-                                        if ui.button("➕ Agregar").clicked() {
-                                            self.servicio_pv.agregar_producto_a_carrito(
-                                                &mut self.carrito,
-                                                prod,
-                                                1,
-                                            );
+                            let productos = self.servicio_pv.lista_productos.clone();
+
+                            egui::Grid::new("grid_catalogo_venta")
+                                .striped(true)
+                                .spacing([10.0, 8.0])
+                                .show(ui, |ui| {
+                                    ui.strong("ID");
+                                    ui.strong("PRODUCTO");
+                                    ui.strong("PRECIO");
+                                    ui.strong("STOCK");
+                                    ui.strong("CATEGORIA");
+                                    ui.strong("PRESENTACION");
+                                    ui.strong("ACCIÓN");
+                                    ui.end_row();
+
+                                    for prod in &productos {
+                                        if filtro.is_empty()
+                                            || prod.producto.to_lowercase().contains(&filtro)
+                                        {
+                                            ui.label(prod.id.to_string());
+                                            ui.add(
+                                                egui::Label::new(&prod.producto).truncate(true),
+                                            )
+                                            .on_hover_text(&prod.producto);
+                                            ui.label(format!("${:.2}", prod.costo));
+                                            if prod.stock_actual <= 2 {
+                                                ui.colored_label(
+                                                    egui::Color32::from_rgb(180, 30, 30),
+                                                    prod.stock_actual.to_string(),
+                                                );
+                                            } else {
+                                                ui.label(prod.stock_actual.to_string());
+                                            }
+                                            ui.label(&prod.categoria);
+                                            ui.label(&prod.presentacion);
+                                            if ui.button("➕ Agregar").clicked() {
+                                                self.servicio_pv.agregar_producto_a_carrito(
+                                                    &mut self.carrito,
+                                                    prod,
+                                                    1,
+                                                );
+                                            }
+                                            ui.end_row();
                                         }
-                                    });
+                                    }
+                                });
+                        });
+                },
+            );
+        });
+
+        ui.separator();
+
+        ui.push_id("col_carrito_venta", |ui| {
+            ui.allocate_ui_with_layout(
+                egui::vec2(ancho_col, ui.available_height()),
+                egui::Layout::top_down(egui::Align::Min),
+                |ui| {
+                    ui.set_max_width(ancho_col);
+                    ui.heading("Carrito de Compras");
+                    ui.add_space(4.0);
+
+                    let mut total: f64 = 0.0;
+                    egui::ScrollArea::both()
+                        .id_source("scroll_carrito_venta")
+                        .max_width(ancho_col)
+                        .max_height(240.0)
+                        .show(ui, |ui| {
+                            egui::Grid::new("grid_carrito_venta")
+                                .striped(true)
+                                .spacing([12.0, 6.0])
+                                .show(ui, |ui| {
+                                    ui.strong("DESCRIPCIÓN");
+                                    ui.strong("CANT.");
+                                    ui.strong("SUBTOTAL");
+                                    ui.end_row();
+
+                                    for item in &self.carrito {
+                                        ui.label(&item.descripcion);
+                                        ui.label(format!("x{}", item.cantidad));
+                                        ui.label(format!("${:.2}", item.get_subtotal()));
+                                        ui.end_row();
+                                        total += item.get_subtotal();
+                                    }
+                                });
+                        });
+
+                    ui.separator();
+                    ui.heading(format!("TOTAL: ${:.2}", total));
+                    ui.add_space(6.0);
+
+                    ui.horizontal(|ui| {
+                        ui.label("Efectivo:");
+                        ui.add(
+                            egui::TextEdit::singleline(&mut self.efectivo_ingresado)
+                                .hint_text("0.00")
+                                .desired_width(120.0),
+                        );
+                    });
+                    ui.add_space(8.0);
+
+                    if ui.button("💳 Procesar Venta y Generar Ticket").clicked() {
+                        if self.carrito.is_empty() {
+                            aviso_pendiente = Some("El carrito está vacío.".to_string());
+                        } else {
+                            match self
+                                .efectivo_ingresado
+                                .trim()
+                                .replace(',', ".")
+                                .parse::<f64>()
+                            {
+                                Ok(efectivo) if efectivo.is_finite() && efectivo >= total => {
+                                    self.log_ticket = self.servicio_pv.construir_ticket(
+                                        &self.carrito,
+                                        total,
+                                        efectivo,
+                                    );
+                                    self.servicio_pv.descontar_existencias(&self.carrito);
+                                    self.carrito.clear();
+                                    self.efectivo_ingresado.clear();
+                                }
+                                _ => {
+                                    aviso_pendiente = Some(
+                                        "Ingresa un monto en efectivo válido y mayor o igual al total."
+                                            .to_string(),
+                                    );
                                 }
                             }
-                        });
-                    });
-
-                    cols[1].vertical(|ui| {
-                        ui.heading("Carrito de Compras");
-                        let mut total = 0.0;
-                        for item in &self.carrito {
-                            ui.label(format!(
-                                "• {} x{} = ${:.2}",
-                                item.descripcion,
-                                item.cantidad,
-                                item.get_subtotal()
-                            ));
-                            total += item.get_subtotal();
                         }
+                    }
+
+                    if !self.log_ticket.is_empty() {
                         ui.separator();
-                        ui.heading(format!("TOTAL: ${:.2}", total));
+                        ui.label("Vista previa del Ticket:");
+                        egui::ScrollArea::both()
+                            .id_source("scroll_ticket_venta")
+                            .max_width(ancho_col)
+                            .show(ui, |ui| {
+                                ui.code(&self.log_ticket);
+                            });
+                    }
+                },
+            );
+        });
+    });
 
-                        ui.horizontal(|ui| {
-                            ui.label("Efectivo:");
-                            ui.text_edit_singleline(&mut self.efectivo_ingresado);
-                        });
-
-                        if ui.button("💳 Procesar Venta y Generar Ticket").clicked() {
-                            let efectivo: f64 = self.efectivo_ingresado.parse().unwrap_or(0.0);
-                            self.log_ticket = self.servicio_pv.construir_ticket(
-                                &self.carrito,
-                                total,
-                                efectivo,
-                            );
-                            self.servicio_pv.descontar_existencias(&self.carrito);
-                            self.carrito.clear();
-                        }
-
-                        if !self.log_ticket.is_empty() {
-                            ui.separator();
-                            ui.label("Vista previa del Ticket:");
-                            ui.code(&self.log_ticket);
-                        }
-                    });
-                });
-            }
+    if let Some(msg) = aviso_pendiente {
+        self.aviso(&msg);
+    }
+}
 
             TabPestaña::Inventario => {
                 ui.heading(&self.vista_inventario.titulo);
@@ -533,8 +733,11 @@ impl eframe::App for AppPuntoVenta {
                                 .as_ref()
                                 .map_or(false, |s| s.id == item.id);
                             for (campo, _titulo_col) in &self.vista_inventario.columnas {
-                                if ui.selectable_label(es_sel, texto_celda(item, campo)).clicked() {
-                                    nuevo_sel = Some(MInventario::clone(item));
+                                if ui
+                                    .selectable_label(es_sel, texto_celda(item, campo))
+                                    .clicked()
+                                {
+                                    nuevo_sel = Some(item.clone());
                                 }
                             }
                             ui.end_row();
@@ -542,7 +745,6 @@ impl eframe::App for AppPuntoVenta {
                     });
                 });
 
-                // Filas visibles, por si hay que imprimirlas
                 let filas: Vec<Vec<String>> = filtrados
                     .iter()
                     .map(|it| {
@@ -570,8 +772,7 @@ impl eframe::App for AppPuntoVenta {
                 });
 
                 if ui.button("🚀 Ejecutar Análisis con Ollama").clicked() {
-                    self.estado_ia =
-                        format!("Consultando Ollama ({}) ...", self.modelo_ollama);
+                    self.estado_ia = format!("Consultando Ollama ({}) ...", self.modelo_ollama);
                     let ctx_datos = format!(
                         "Inventario actual con {} ítems.",
                         self.inventario.len()
@@ -601,11 +802,8 @@ impl eframe::App for AppPuntoVenta {
                     ui.text_edit_multiline(&mut self.respuesta_ia);
                 });
             }
-
-            _ => {}
         });
 
-        // Ventanas emergentes (Añadir, Modificar, Eliminar, Avisos)
         self.mostrar_dialogos(ctx);
     }
 }

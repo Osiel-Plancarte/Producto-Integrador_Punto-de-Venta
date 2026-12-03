@@ -1,0 +1,15 @@
+{
+  "ExpandedNodes": [
+    "",
+    "\\assets",
+    "\\src",
+    "\\src\\db",
+    "\\src\\gui",
+    "\\src\\models",
+    "\\src\\reports",
+    "\\src\\services",
+    "\\target"
+  ],
+  "SelectedNode": "\\src\\models\\inventario.rs",
+  "PreviewInSolutionExplorer": false
+}
