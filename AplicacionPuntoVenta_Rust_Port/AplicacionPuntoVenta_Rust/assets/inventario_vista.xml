@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<VistaInventario titulo="Gestión de Inventario" fondo="#F6F1EA" textoPrincipal="#3D2622">
+  <BarraBusqueda placeholder="Buscar en inventario..." />
+  <Acciones>
+    <Boton id="btnAnadir" texto="Añadir" color="#5C4033" />
+    <Boton id="btnEliminar" texto="Eliminar" color="#A61C1E" />
+    <Boton id="btnModificar" texto="Modificar" color="#8C7A6B" />
+    <Boton id="btnImprimir" texto="Imprimir" color="#8C7A6B" />
+  </Acciones>
+  <Columnas>
+    <Columna campo="id" titulo="ID" />
+    <Columna campo="producto" titulo="PRODUCTO" />
+    <Columna campo="stock_actual" titulo="EXISTENCIAS" />
+    <Columna campo="categoria" titulo="CATEGORIA" />
+    <Columna campo="presentacion" titulo="PRESENTACION" />
+    <Columna campo="costo" titulo="COSTO (U)" />
+  </Columnas>
+</VistaInventario>

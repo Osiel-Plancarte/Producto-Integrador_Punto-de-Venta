@@ -1,0 +1,32 @@
+[package]
+
+name = "aplicacion_punto_venta"
+version = "0.1.0"
+edition = "2021"
+authors = ["Cristopher Ramon Sanchez Populos"]
+description = "Port a Rust del Punto de Venta La Rosita (JavaFX MVC)"
+
+[dependencies]
+roxmltree = "0.20"
+odbc-api = "8.0"
+printpdf = "0.7"
+rfd = "0.14"
+# Framework de Interfaz Gráfica Nativa de escritorio
+eframe = "0.27"
+egui = "0.27"
+
+# Conexión a Base de Datos (SQLite embebido o ODBC Access)
+rusqlite = { version = "0.31", features = ["bundled"] }
+
+# Comunicación con API REST de Ollama para IA local
+reqwest = { version = "0.12", features = ["json", "blocking"] }
+
+# Manejo y serialización de JSON / Datos
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+
+# Fechas y Horas
+chrono = { version = "0.4", features = ["serde"] }
+
+# Impresión y archivos PDF / TXT
+genpdf = "0.2"
