@@ -50,7 +50,7 @@ public class CVPuntoVenta implements Initializable {
     @FXML private TextField txtEfectivo;
     @FXML private Label lblCambio;
     @FXML private Button btnCobrar;
-
+    @FXML private Button btnModoDevolucion;
     private CVentaLogica ventaLogica;
     private ServicioPuntoVenta servicioPuntoVenta;
     private ObservableList<MInventario> listaProductos = FXCollections.observableArrayList();
@@ -253,6 +253,38 @@ public class CVPuntoVenta implements Initializable {
         alerta.getDialogPane().setContent(textArea);
         alerta.setResizable(true);
         alerta.showAndWait();
+    }
+    @FXML
+    private void abrirDevoluciones() {
+        try {
+            javafx.fxml.FXMLLoader loader = new javafx.fxml.FXMLLoader(
+                    getClass().getResource("/aplication/aplicacionpuntoventa/Vista/VsubmenuDevolucion.fxml")
+            );
+            javafx.scene.Parent vistaDevolucion = loader.load();
+
+            if (tablaCarrito != null && tablaCarrito.getScene() != null) {
+                javafx.scene.Node nodoPadre = tablaCarrito.getScene().lookup("#PanelPadre");
+                if (nodoPadre instanceof javafx.scene.layout.BorderPane panelPadre) {
+                    panelPadre.setCenter(vistaDevolucion);
+                    return;
+                }
+            }
+
+            javafx.stage.Stage stage = new javafx.stage.Stage();
+            stage.setTitle("Gestión de Devoluciones");
+            stage.initModality(javafx.stage.Modality.APPLICATION_MODAL);
+            if (tablaCarrito != null && tablaCarrito.getScene() != null) {
+                stage.initOwner(tablaCarrito.getScene().getWindow());
+            }
+            stage.setScene(new javafx.scene.Scene(vistaDevolucion));
+            stage.showAndWait();
+
+            tablaCarrito.refresh();
+        } catch (Exception e) {
+            e.printStackTrace();
+            mostrarAlerta("Error al abrir Devoluciones",
+                    "No se pudo cargar VsubmenuDevolucion.fxml:\n" + e.getMessage());
+        }
     }
 
     private void guardarTicketComoTxt(String contenidoTicket) {

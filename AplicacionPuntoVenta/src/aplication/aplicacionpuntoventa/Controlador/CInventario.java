@@ -2,7 +2,13 @@ package aplication.aplicacionpuntoventa.Controlador;
 
 import aplication.aplicacionpuntoventa.Modelo.MInventario;
 import aplication.aplicacionpuntoventa.Modelo.ServicioInventario;
+import java.io.File;
+import java.io.InputStream;
 import java.net.URL;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
 import java.sql.SQLException;
 import java.util.Optional;
 import java.util.ResourceBundle;
@@ -12,6 +18,7 @@ import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.fxml.Initializable;
 import javafx.geometry.Insets;
+import javafx.geometry.Pos;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Alert;
@@ -19,11 +26,16 @@ import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
+import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
 import javafx.scene.control.cell.PropertyValueFactory;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
 import javafx.scene.layout.GridPane;
+import javafx.scene.layout.HBox;
+import javafx.stage.FileChooser;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 
@@ -33,6 +45,7 @@ public class CInventario implements Initializable {
     @FXML private TextField txtBuscarInventario;
     @FXML private TableView<MInventario> tablaInventario;
     @FXML private TableColumn<MInventario, Integer> colIdInv;
+    @FXML private TableColumn<MInventario, String> colImagen;
     @FXML private TableColumn<MInventario, String> colProducto;
     @FXML private TableColumn<MInventario, Integer> colExistencias;
     @FXML private TableColumn<MInventario, String> colCategoria;
@@ -48,7 +61,7 @@ public class CInventario implements Initializable {
     private void abrirAgregar() {
         try {
             FXMLLoader loader = new FXMLLoader(
-                    getClass().getResource("/aplication/aplicacionpuntoventa/Vista/agregar.fxml")
+                    getClass().getResource("/aplication/aplicacionpuntoventa/Vista/Agregar.fxml")
             );
             Parent root = loader.load();
 
@@ -73,7 +86,7 @@ public class CInventario implements Initializable {
             Alert alert = new Alert(Alert.AlertType.ERROR);
             alert.setTitle("Error");
             alert.setHeaderText(null);
-            alert.setContentText("No se pudo abrir agregar.fxml: " + e.getMessage());
+            alert.setContentText("No se pudo abrir Agregar.fxml: " + e.getMessage());
             alert.showAndWait();
         }
     }
@@ -98,6 +111,40 @@ public class CInventario implements Initializable {
         TextField txtExistencia = new TextField(String.valueOf(seleccionado.getStockActual()));
         TextField txtCosto = new TextField(String.valueOf(seleccionado.getCosto()));
 
+        final String[] imagenElegida = { seleccionado.getImagen() };
+        ImageView preview = new ImageView(cargarImagenProducto(imagenElegida[0], 56));
+        preview.setFitWidth(56);
+        preview.setFitHeight(56);
+        preview.setPreserveRatio(true);
+
+        Button btnCambiarImg = new Button("📷 Cambiar Imagen");
+        btnCambiarImg.setStyle("-fx-background-color: #8C7A6B; -fx-text-fill: white; -fx-background-radius: 6; -fx-font-weight: bold;");
+        btnCambiarImg.setOnAction(ev -> {
+            FileChooser fc = new FileChooser();
+            fc.setTitle("Seleccionar nueva imagen");
+            fc.getExtensionFilters().add(
+                    new FileChooser.ExtensionFilter("Imágenes (*.png, *.jpg, *.jpeg)", "*.png", "*.jpg", "*.jpeg")
+            );
+            File archivo = fc.showOpenDialog(dialog.getDialogPane().getScene().getWindow());
+            if (archivo != null) {
+                try {
+                    Path carpetaImg = Paths.get(System.getProperty("user.home"), "AplicacionPuntoVenta", "imagenes");
+                    Files.createDirectories(carpetaImg);
+                    String nombreUnico = System.currentTimeMillis() + "_" + archivo.getName().replaceAll("\\s+", "_");
+                    Path destino = carpetaImg.resolve(nombreUnico);
+                    Files.copy(archivo.toPath(), destino, StandardCopyOption.REPLACE_EXISTING);
+
+                    imagenElegida[0] = nombreUnico;
+                    preview.setImage(new Image(destino.toUri().toString(), 56, 56, true, true));
+                } catch (Exception ex) {
+                    ex.printStackTrace();
+                }
+            }
+        });
+
+        HBox boxImagen = new HBox(10, btnCambiarImg, preview);
+        boxImagen.setAlignment(Pos.CENTER_LEFT);
+
         GridPane grid = new GridPane();
         grid.setHgap(10);
         grid.setVgap(10);
@@ -106,6 +153,8 @@ public class CInventario implements Initializable {
         grid.add(txtExistencia, 1, 0);
         grid.add(new Label("Costo (U):"), 0, 1);
         grid.add(txtCosto, 1, 1);
+        grid.add(new Label("Imagen:"), 0, 2);
+        grid.add(boxImagen, 1, 2);
 
         dialog.getDialogPane().setContent(grid);
 
@@ -123,6 +172,10 @@ public class CInventario implements Initializable {
                         seleccionado.getId(),
                         nuevaExistencia,
                         nuevoCosto
+                );
+                servicioInventario.actualizarImagenProductoEnAccess(
+                        seleccionado.getId(),
+                        imagenElegida[0]
                 );
 
                 recargarInventario();
@@ -193,6 +246,34 @@ public class CInventario implements Initializable {
         colpresentacion.setCellValueFactory(new PropertyValueFactory<>("presentacion"));
         colCosto.setCellValueFactory(new PropertyValueFactory<>("costo"));
 
+        if (colImagen != null) {
+            colImagen.setCellValueFactory(new PropertyValueFactory<>("imagen"));
+            colImagen.setCellFactory(col -> new TableCell<>() {
+                private final ImageView iv = new ImageView();
+                {
+                    iv.setFitWidth(38);
+                    iv.setFitHeight(38);
+                    iv.setPreserveRatio(true);
+                }
+
+                @Override
+                protected void updateItem(String nombreImg, boolean empty) {
+                    super.updateItem(nombreImg, empty);
+                    if (empty) {
+                        setGraphic(null);
+                        return;
+                    }
+                    Image img = cargarImagenProducto(nombreImg, 38);
+                    if (img != null) {
+                        iv.setImage(img);
+                        setGraphic(iv);
+                    } else {
+                        setGraphic(null);
+                    }
+                }
+            });
+        }
+
         if (tablaInventario != null) {
             tablaInventario.setOnMouseClicked(event -> {
                 if (event.getClickCount() == 2 && tablaInventario.getSelectionModel().getSelectedItem() != null) {
@@ -211,6 +292,23 @@ public class CInventario implements Initializable {
         } catch (Exception e) {
             e.printStackTrace();
         }
+    }
+
+    private Image cargarImagenProducto(String nombreImg, int size) {
+        try {
+            if (nombreImg != null && !nombreImg.isBlank() && !"sin_imagen.png".equalsIgnoreCase(nombreImg)) {
+                Path ruta = Paths.get(System.getProperty("user.home"), "AplicacionPuntoVenta", "imagenes", nombreImg);
+                if (Files.exists(ruta)) {
+                    return new Image(ruta.toUri().toString(), size, size, true, true);
+                }
+            }
+            InputStream def = getClass().getResourceAsStream("/aplication/aplicacionpuntoventa/Resource/sin_imagen.png");
+            if (def != null) {
+                return new Image(def, size, size, true, true);
+            }
+        } catch (Exception ignored) {
+        }
+        return null;
     }
 
     @FXML

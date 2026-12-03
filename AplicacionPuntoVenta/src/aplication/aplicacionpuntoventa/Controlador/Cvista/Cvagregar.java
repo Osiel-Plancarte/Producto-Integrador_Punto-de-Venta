@@ -1,4 +1,3 @@
-
 package aplication.aplicacionpuntoventa.Controlador.Cvista;
 
 import javafx.fxml.FXML;

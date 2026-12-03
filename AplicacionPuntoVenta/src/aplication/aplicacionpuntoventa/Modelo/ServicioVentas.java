@@ -88,16 +88,17 @@ public class ServicioVentas {
         double cambio = pago - total;
         double gananciaEstimada = subtotal * 0.25;
 
-        String sqlStock = "UPDATE INVENTARIO SET Existencia = Existencia - ? WHERE Id = ? AND Existencia >= ?";
         String sqlVenta = "INSERT INTO VENTAS (FECHA, TARTICULOS, SUBTOTAL, IVA, TOTAL, CAMBIO, PAGO) VALUES (?, ?, ?, ?, ?, ?, ?)";
+        String sqlUltimoFolio = "SELECT MAX(FOLIO) AS ULTIMO_FOLIO FROM VENTAS";
         String sqlDetalle = "INSERT INTO VENTADETALLE (FOLIO, Id, Producto, Cantidad, Costo) VALUES (?, ?, ?, ?, ?)";
+        String sqlStock = "UPDATE INVENTARIO SET Existencia = Existencia - ? WHERE Id = ? AND Existencia >= ?";
 
         int folioGenerado = 0;
 
         try (Connection conn = DriverManager.getConnection(obtenerUrlJdbc())) {
             conn.setAutoCommit(false);
             try {
-                try (PreparedStatement psVenta = conn.prepareStatement(sqlVenta, Statement.RETURN_GENERATED_KEYS)) {
+                try (PreparedStatement psVenta = conn.prepareStatement(sqlVenta)) {
                     psVenta.setTimestamp(1, Timestamp.valueOf(ahora));
                     psVenta.setInt(2, totalArticulos);
                     psVenta.setDouble(3, subtotal);
@@ -106,12 +107,17 @@ public class ServicioVentas {
                     psVenta.setDouble(6, cambio);
                     psVenta.setDouble(7, pago);
                     psVenta.executeUpdate();
+                }
 
-                    try (ResultSet keys = psVenta.getGeneratedKeys()) {
-                        if (keys.next()) {
-                            folioGenerado = keys.getInt(1);
-                        }
+                try (PreparedStatement psFolio = conn.prepareStatement(sqlUltimoFolio);
+                     ResultSet rsFolio = psFolio.executeQuery()) {
+                    if (rsFolio.next()) {
+                        folioGenerado = rsFolio.getInt("ULTIMO_FOLIO");
                     }
+                }
+
+                if (folioGenerado <= 0) {
+                    throw new IllegalStateException("No se pudo obtener el FOLIO generado en VENTAS.");
                 }
 
                 try (PreparedStatement psDetalle = conn.prepareStatement(sqlDetalle);
@@ -137,9 +143,8 @@ public class ServicioVentas {
                         psDetalle.setString(3, item.getDescripcion());
                         psDetalle.setInt(4, item.getCantidad());
                         psDetalle.setDouble(5, item.getPrecio());
-                        psDetalle.addBatch();
+                        psDetalle.executeUpdate();
                     }
-                    psDetalle.executeBatch();
                 }
 
                 conn.commit();

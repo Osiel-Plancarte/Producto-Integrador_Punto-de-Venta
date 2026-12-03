@@ -1,17 +1,22 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package aplication.aplicacionpuntoventa.Controlador;
 
 import aplication.aplicacionpuntoventa.Controlador.Cvista.Cvagregar;
 import aplication.aplicacionpuntoventa.Controlador.Cvista.Cvcategoria;
 import aplication.aplicacionpuntoventa.Controlador.Cvista.Cvprincipal;
 import aplication.aplicacionpuntoventa.Modelo.ServicioInventario;
+import java.io.File;
+import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
 import javafx.fxml.FXML;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.TextField;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
+import javafx.stage.FileChooser;
 import javafx.stage.Stage;
 
 public class CAgregar {
@@ -21,6 +26,7 @@ public class CAgregar {
     private Cvcategoria vista2;
     private ServicioInventario servicioInventario;
     private boolean guardadoExitoso = false;
+    private String nombreImagenSeleccionada = "sin_imagen.png";
 
     @FXML private TextField txtProveedor;
     @FXML private TextField txtProducto;
@@ -28,6 +34,8 @@ public class CAgregar {
     @FXML private TextField txtPresentacion;
     @FXML private TextField txtExistencia;
     @FXML private TextField txtCosto;
+    @FXML private Button btnSeleccionarImagen;
+    @FXML private ImageView imgPreview;
     @FXML private Button btnCancelar;
     @FXML private Button btnGuardar;
 
@@ -40,6 +48,51 @@ public class CAgregar {
         this.vista2 = vista2;
         if (this.vista != null && this.vista.getcancel() != null) {
             this.vista.getcancel().setOnAction(e -> Salir());
+        }
+    }
+
+    @FXML
+    public void initialize() {
+        cargarImagenPorDefecto();
+    }
+
+    private void cargarImagenPorDefecto() {
+        if (imgPreview == null) return;
+        InputStream is = getClass().getResourceAsStream("/aplication/aplicacionpuntoventa/Resource/sin_imagen.png");
+        if (is != null) {
+            imgPreview.setImage(new Image(is));
+        }
+    }
+
+    @FXML
+    private void seleccionarImagen() {
+        FileChooser fc = new FileChooser();
+        fc.setTitle("Seleccionar imagen del producto");
+        fc.getExtensionFilters().add(
+                new FileChooser.ExtensionFilter("Imágenes (*.png, *.jpg, *.jpeg)", "*.png", "*.jpg", "*.jpeg")
+        );
+
+        Stage owner = (btnSeleccionarImagen != null && btnSeleccionarImagen.getScene() != null)
+                ? (Stage) btnSeleccionarImagen.getScene().getWindow()
+                : null;
+        File archivo = fc.showOpenDialog(owner);
+        if (archivo == null) return;
+
+        try {
+            Path carpetaImg = Paths.get(System.getProperty("user.home"), "AplicacionPuntoVenta", "imagenes");
+            Files.createDirectories(carpetaImg);
+
+            String nombreUnico = System.currentTimeMillis() + "_" + archivo.getName().replaceAll("\\s+", "_");
+            Path destino = carpetaImg.resolve(nombreUnico);
+            Files.copy(archivo.toPath(), destino, StandardCopyOption.REPLACE_EXISTING);
+
+            nombreImagenSeleccionada = nombreUnico;
+            if (imgPreview != null) {
+                imgPreview.setImage(new Image(destino.toUri().toString()));
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+            mostrarAlerta(Alert.AlertType.ERROR, "Error de imagen", "No se pudo copiar la imagen: " + e.getMessage());
         }
     }
 
@@ -86,7 +139,9 @@ public class CAgregar {
             if (servicioInventario == null) {
                 servicioInventario = new ServicioInventario();
             }
-            servicioInventario.insertarProductoEnAccess(producto, existencia, categoria, presentacion, costo);
+            servicioInventario.insertarProductoEnAccess(
+                    producto, existencia, categoria, presentacion, costo, nombreImagenSeleccionada
+            );
             guardadoExitoso = true;
             cerrarVentana();
         } catch (Exception e) {

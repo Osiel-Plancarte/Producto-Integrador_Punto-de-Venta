@@ -2,13 +2,10 @@ package aplication.aplicacionpuntoventa.Modelo;
 
 import javafx.collections.ObservableList;
 import javafx.collections.transformation.FilteredList;
-import net.sf.jasperreports.engine.JRException;
 import net.sf.jasperreports.engine.JasperCompileManager;
 import net.sf.jasperreports.engine.JasperFillManager;
 import net.sf.jasperreports.engine.JasperPrint;
 import net.sf.jasperreports.engine.JasperReport;
-import net.sf.jasperreports.engine.data.JRBeanCollectionDataSource;
-import net.sf.jasperreports.view.JasperViewer;
 
 import java.io.InputStream;
 import java.nio.file.Files;
@@ -25,29 +22,30 @@ import java.util.Map;
 
 public class ServicioInventario {
 
-	private static final Path RUTA_BD_DISCO = Paths.get(
-	        System.getProperty("user.home"),
-	        "AplicacionPuntoVenta",
-	        "INVENTARIO.accdb"
-	);
+    private static final Path RUTA_BD_DISCO = Paths.get(
+            System.getProperty("user.home"),
+            "AplicacionPuntoVenta",
+            "INVENTARIO.accdb"
+    );
 
-	private String obtenerUrlJdbc() throws Exception {
-		System.out.println("Ruta real usada por JDBC: " + RUTA_BD_DISCO.toAbsolutePath());
-		System.out.println("Existe archivo: " + Files.exists(RUTA_BD_DISCO));
-	    if (Files.notExists(RUTA_BD_DISCO)) {
-	        if (RUTA_BD_DISCO.getParent() != null) {
-	            Files.createDirectories(RUTA_BD_DISCO.getParent());
-	        }
-	        try (InputStream in = getClass().getResourceAsStream("/aplication/aplicacionpuntoventa/Resource/INVENTARIO.accdb")) {
-	            if (in == null) {
-	                throw new IllegalStateException("No se encontro /aplication/aplicacionpuntoventa/Resource/INVENTARIO.accdb");
-	            }
-	            Files.copy(in, RUTA_BD_DISCO);
-	        }
-	    }
-	    return "jdbc:ucanaccess://" + RUTA_BD_DISCO.toAbsolutePath();
-	}
-    private static final String CONSULTA_INVENTARIO = "SELECT * FROM PRODUCTOS";
+    private String obtenerUrlJdbc() throws Exception {
+        System.out.println("Ruta real usada por JDBC: " + RUTA_BD_DISCO.toAbsolutePath());
+        System.out.println("Existe archivo: " + Files.exists(RUTA_BD_DISCO));
+        if (Files.notExists(RUTA_BD_DISCO)) {
+            if (RUTA_BD_DISCO.getParent() != null) {
+                Files.createDirectories(RUTA_BD_DISCO.getParent());
+            }
+            try (InputStream in = getClass().getResourceAsStream("/aplication/aplicacionpuntoventa/Resource/INVENTARIO.accdb")) {
+                if (in == null) {
+                    throw new IllegalStateException("No se encontro /aplication/aplicacionpuntoventa/Resource/INVENTARIO.accdb");
+                }
+                Files.copy(in, RUTA_BD_DISCO);
+            }
+        }
+        return "jdbc:ucanaccess://" + RUTA_BD_DISCO.toAbsolutePath();
+    }
+
+    private static final String CONSULTA_INVENTARIO = "SELECT * FROM INVENTARIO";
 
     private final ObservableList<MInventario> listaProductos = RepositorioInventario.getListaCompartida();
     private final FilteredList<MInventario> datosFiltrados = new FilteredList<>(listaProductos, item -> true);
@@ -58,10 +56,8 @@ public class ServicioInventario {
         }
     }
 
-    
-
     public void actualizarExistenciaEnAccess(int idProducto, int nuevaExistencia) throws Exception {
-        String sql = "UPDATE PRODUCTOS SET Existencia = ? WHERE Id = ?";
+        String sql = "UPDATE INVENTARIO SET Existencia = ? WHERE Id = ?";
 
         try (Connection conn = DriverManager.getConnection(obtenerUrlJdbc());
              PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -72,7 +68,12 @@ public class ServicioInventario {
     }
 
     public void insertarProductoEnAccess(String producto, int existencia, String categoria, String presentacion, double costoUnitario) throws Exception {
-        String sql = "INSERT INTO PRODUCTOS (Producto, Existencia, Categoria, Presentacion, Costo) VALUES (?, ?, ?, ?, ?)";
+        insertarProductoEnAccess(producto, existencia, categoria, presentacion, costoUnitario, "sin_imagen.png");
+    }
+
+    public void insertarProductoEnAccess(String producto, int existencia, String categoria, String presentacion, double costoUnitario, String imagen) throws Exception {
+        String imgFinal = (imagen == null || imagen.isBlank()) ? "sin_imagen.png" : imagen.trim();
+        String sql = "INSERT INTO INVENTARIO (Producto, Existencia, Categoria, Presentacion, Costo, Imagen) VALUES (?, ?, ?, ?, ?, ?)";
 
         try (Connection conn = DriverManager.getConnection(obtenerUrlJdbc());
              PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -81,13 +82,14 @@ public class ServicioInventario {
             ps.setString(3, categoria);
             ps.setString(4, presentacion);
             ps.setDouble(5, costoUnitario);
+            ps.setString(6, imgFinal);
             ps.executeUpdate();
         }
         cargarDesdeAccess();
     }
 
     public void eliminarProductoEnAccess(int idProducto) throws Exception {
-        String sql = "DELETE FROM PRODUCTOS WHERE Id = ?";
+        String sql = "DELETE FROM INVENTARIO WHERE Id = ?";
 
         try (Connection conn = DriverManager.getConnection(obtenerUrlJdbc());
              PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -137,7 +139,16 @@ public class ServicioInventario {
                 String presentacion = rs.getString("Presentacion");
                 double costoCompra = rs.getDouble("Costo");
 
-                cargados.add(new MInventario(id, nombre, stock, categoria, presentacion, costoCompra));
+                String imagen = "sin_imagen.png";
+                try {
+                    String imgBd = rs.getString("Imagen");
+                    if (imgBd != null && !imgBd.isBlank()) {
+                        imagen = imgBd.trim();
+                    }
+                } catch (Exception ignored) {
+                }
+
+                cargados.add(new MInventario(id, nombre, stock, categoria, presentacion, costoCompra, imagen));
             }
         }
 
@@ -167,12 +178,10 @@ public class ServicioInventario {
         try (Connection conn = DriverManager.getConnection(obtenerUrlJdbc())) {
             JasperPrint jasperPrint = JasperFillManager.fillReport(jasperReport, parametros, conn);
 
-            // Si ya eligió ruta antes, exporta el PDF de inmediato
             if (rutaPdfDestino != null && !rutaPdfDestino.isBlank()) {
                 net.sf.jasperreports.engine.JasperExportManager.exportReportToPdfFile(jasperPrint, rutaPdfDestino);
             }
 
-            // Abre la vista previa 100% en JavaFX
             mostrarVistaPreviaFX(jasperPrint, "Vista Previa - Inventario (" + parametros.get("P_CATEGORIA") + ")");
         }
     }
@@ -308,14 +317,28 @@ public class ServicioInventario {
         stagePreview.setScene(scene);
         stagePreview.show();
     }
+
     public void actualizarProductoEnAccess(int idProducto, int nuevaExistencia, double nuevoCosto) throws Exception {
-        String sql = "UPDATE PRODUCTOS SET Existencia = ?, Costo = ? WHERE Id = ?";
+        String sql = "UPDATE INVENTARIO SET Existencia = ?, Costo = ? WHERE Id = ?";
 
         try (Connection conn = DriverManager.getConnection(obtenerUrlJdbc());
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, nuevaExistencia);
             ps.setDouble(2, nuevoCosto);
             ps.setInt(3, idProducto);
+            ps.executeUpdate();
+        }
+        cargarDesdeAccess();
+    }
+
+    public void actualizarImagenProductoEnAccess(int idProducto, String nuevaImagen) throws Exception {
+        String imgFinal = (nuevaImagen == null || nuevaImagen.isBlank()) ? "sin_imagen.png" : nuevaImagen.trim();
+        String sql = "UPDATE INVENTARIO SET Imagen = ? WHERE Id = ?";
+
+        try (Connection conn = DriverManager.getConnection(obtenerUrlJdbc());
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, imgFinal);
+            ps.setInt(2, idProducto);
             ps.executeUpdate();
         }
         cargarDesdeAccess();

@@ -39,13 +39,13 @@
             <Region HBox.hgrow="ALWAYS" />
             
             <Button fx:id="btnAnadir" onAction="#abrirAgregar" mnemonicParsing="false" prefHeight="40.0" prefWidth="140.0" style="-fx-background-color: #5C4033; -fx-text-fill: white; -fx-background-radius: 6; -fx-font-weight: bold;" text="Añadir">
-   				<cursor>
-      				<Cursor fx:constant="HAND" />
-   				</cursor>
-   				<font>
-      				<Font size="13.0" />
-   				</font>
-			</Button>
+               <cursor>
+                  <Cursor fx:constant="HAND" />
+               </cursor>
+               <font>
+                  <Font size="13.0" />
+               </font>
+            </Button>
             
             <Button fx:id="btnEliminar" onAction="#eliminarProducto" mnemonicParsing="false" prefHeight="40.0" prefWidth="140.0" style="-fx-background-color: #A61C1E; -fx-text-fill: white; -fx-background-radius: 6; -fx-font-weight: bold;" text="Eliminar">
                <cursor>
@@ -72,12 +72,13 @@
 
          <TableView fx:id="tablaInventario" style="-fx-border-color: #E6DFD3; -fx-border-radius: 5; -fx-background-radius: 5;" VBox.vgrow="ALWAYS">
            <columns>
-             <TableColumn fx:id="colIdInv" prefWidth="70.0" text="ID" />
-                  <TableColumn fx:id="colProducto" prefWidth="227.19996643066406" text="PRODUCTO" />
-                  <TableColumn fx:id="colExistencias" prefWidth="135.2000732421875" text="EXISTENCIAS" />
-                  <TableColumn fx:id="colCategoria" prefWidth="110.0" text="CATEGORIA" />
-                  <TableColumn fx:id="colpresentacion" prefWidth="110.0" text="PRESENTACION" />
-                  <TableColumn fx:id="colCosto" prefWidth="110.0" text="COSTO (U)" />
+             <TableColumn fx:id="colIdInv" prefWidth="65.0" text="ID" />
+             <TableColumn fx:id="colImagen" prefWidth="75.0" text="IMAGEN" />
+             <TableColumn fx:id="colProducto" prefWidth="215.0" text="PRODUCTO" />
+             <TableColumn fx:id="colExistencias" prefWidth="115.0" text="EXISTENCIAS" />
+             <TableColumn fx:id="colCategoria" prefWidth="115.0" text="CATEGORIA" />
+             <TableColumn fx:id="colpresentacion" prefWidth="115.0" text="PRESENTACION" />
+             <TableColumn fx:id="colCosto" prefWidth="105.0" text="COSTO (U)" />
            </columns>
             <columnResizePolicy>
                <TableView fx:constant="CONSTRAINED_RESIZE_POLICY" />
